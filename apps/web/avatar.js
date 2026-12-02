@@ -4,17 +4,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin } from '@pixiv/three-vrm';
-import { collectVisemeMeshes, stepMorphWeights, applyMorphWeights } from './morph-lipsync.js';
-import {
-  VISEME_TO_VRM, VRM_VOWELS,
-  applyVrmRestPose, applyGlbRestPose, stepIdleMotion,
-  makeBlink, stepBlink, collectBlinkMeshes, applyBlinkMeshes,
-} from './modules/avatar-core.js';
+import { makeLoader, makeRig, stepRig, disposeRig, visemeAt } from './modules/avatar-rig.js';
 
 // ── Lipsync state ─────────────────────────────────────────────────────────────
 
 let targetViseme = 'viseme_sil';
-const morphWeights = {};
 
 // Speech-aligned lipsync
 let speechVisemes  = null;  // VisemeEvent[] | null
@@ -28,20 +22,10 @@ let currentCanvas = null;
 let scene    = null;
 let camera   = null;
 let rafId    = null;
-let visemeMeshes = [];
-let blinkMeshes  = [];
+let rig      = null; // the loaded model, posed and animated — see modules/avatar-rig.js
 let loadGen  = 0; // incremented each loadGLB call; stale async callbacks check this
 let glbLoaded = Promise.resolve(); // resolves when current GLB finishes loading
-
-// Idle animation (GLB)
-let mixer    = null; // THREE.AnimationMixer | null
 let clock    = new THREE.Clock();
-
-// VRM state
-let vrm        = null;  // VRM instance | null
-let vrmWeights = {};    // live vowel weights for smooth lerp
-let vrmElapsed = 0;     // total elapsed seconds
-let blink      = makeBlink();
 
 function initRenderer(canvas) {
   renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -74,22 +58,15 @@ function loadGLB(file, camPos, rotate, fov, scale) {
   // Remove old avatar nodes (keep lights) and reset state
   const toRemove = scene.children.filter(c => !c.isLight);
   for (const c of toRemove) scene.remove(c);
-  visemeMeshes = [];
-  blinkMeshes  = [];
-  vrm = null;
-  vrmWeights = {};
-  if (mixer) { mixer.stopAllAction(); mixer = null; }
+  disposeRig(rig);
+  rig = null;
   clock.getDelta(); // reset clock delta
 
   const gen = ++loadGen;
   let resolveLoaded;
   glbLoaded = new Promise(res => { resolveLoaded = res; });
 
-  const isVRM = file.toLowerCase().endsWith('.vrm');
-  const loader = new GLTFLoader();
-  if (isVRM) loader.register(parser => new VRMLoaderPlugin(parser));
-
-  loader.load(`/avatars/${file}`, gltf => {
+  makeLoader(file, GLTFLoader, VRMLoaderPlugin).load(`/avatars/${encodeURIComponent(file)}`, gltf => {
     if (gen !== loadGen) { resolveLoaded(); return; }
 
     scene.add(gltf.scene);
@@ -105,27 +82,14 @@ function loadGLB(file, camPos, rotate, fov, scale) {
     camera.position.set(camPos[0], camPos[1], camPos[2]);
     camera.lookAt(new THREE.Vector3(camPos[0], camPos[1] - 0.08, 0));
 
-    if (isVRM && gltf.userData.vrm) {
-      vrm = gltf.userData.vrm;
-      applyVrmRestPose(vrm);
-      vrmElapsed = 0;
-      blink = makeBlink();
-      console.log('[Avatar] VRM loaded — spring bones + blink idle active');
-    } else {
-      visemeMeshes = collectVisemeMeshes(gltf.scene);
-      blinkMeshes  = collectBlinkMeshes(gltf.scene);
-      blink = makeBlink();
-      applyGlbRestPose(gltf.scene);
-      if (gltf.animations?.length > 0) {
-        mixer = new THREE.AnimationMixer(gltf.scene);
-        for (const clip of gltf.animations) mixer.clipAction(clip).play();
-        console.log(`[Avatar] ${gltf.animations.length} idle animation(s) started`);
-      }
-      console.log(`[Avatar] GLB blink meshes: ${blinkMeshes.length}`);
-    }
+    rig = makeRig(gltf, THREE);
+    console.log(`[Avatar] ${rig.vrm ? 'VRM' : 'GLB'} loaded: ${file}`);
 
     resolveLoaded();
-  }, undefined, () => resolveLoaded());
+  }, undefined, (err) => {
+    console.warn(`[Avatar] could not load ${file}:`, err?.message ?? err);
+    resolveLoaded();
+  });
 }
 
 function renderLoop() {
@@ -135,48 +99,10 @@ function renderLoop() {
 
   // Determine target viseme from time-aligned speech data
   if (getAudioTime) {
-    const t = Math.max(0, getAudioTime());
-    const withinAudio = t < speechDuration;
-    if (speechVisemes && speechVisemes.length > 0) {
-      const cue = speechVisemes.find(v => t >= v.start && t < v.end);
-      if (cue)              targetViseme = cue.viseme;
-      else if (withinAudio) targetViseme = Math.floor(t / 0.18) % 2 === 0 ? 'viseme_aa' : 'viseme_sil';
-      else                  targetViseme = 'viseme_sil';
-    } else {
-      targetViseme = withinAudio
-        ? (Math.floor(t / 0.18) % 2 === 0 ? 'viseme_aa' : 'viseme_sil')
-        : 'viseme_sil';
-    }
+    targetViseme = visemeAt(Math.max(0, getAudioTime()), speechDuration, speechVisemes);
   }
 
-  if (vrm) {
-    // ── VRM render path ───────────────────────────────────────────────────
-    vrmElapsed += delta;
-    const t  = vrmElapsed;
-
-    stepIdleMotion(vrm, t);
-
-    const em = vrm.expressionManager;
-    if (em) {
-      // Lipsync: lerp vowel expressions toward target
-      const target = VISEME_TO_VRM[targetViseme] ?? {};
-      for (const v of VRM_VOWELS) {
-        const want = target[v] ?? 0;
-        const cur  = vrmWeights[v] ?? 0;
-        vrmWeights[v] = cur + (want - cur) * 0.35;
-        em.setValue(v, vrmWeights[v]);
-      }
-      stepBlink(blink, v => em.setValue('blink', v), delta);
-    }
-    vrm.update(delta); // spring bones + expression flush
-  } else {
-    // ── GLB render path ───────────────────────────────────────────────────
-    if (mixer) mixer.update(delta);
-    stepMorphWeights(morphWeights, targetViseme);
-    applyMorphWeights(visemeMeshes, morphWeights);
-    if (blinkMeshes.length > 0) stepBlink(blink, v => applyBlinkMeshes(blinkMeshes, v), delta);
-  }
-
+  stepRig(rig, targetViseme, delta);
   renderer.render(scene, camera);
 }
 
@@ -235,9 +161,8 @@ window.avatarAPI = {
     getAudioTime  = null;
     targetViseme  = 'viseme_sil';
 
-    if (mixer) { mixer.stopAllAction(); mixer = null; }
+    rig?.mixer?.stopAllAction();
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    visemeMeshes = [];
 
     const panel = document.getElementById(panelId);
     if (panel) panel.hidden = true;

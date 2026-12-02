@@ -3395,6 +3395,7 @@ header h1 {
   display: flex;
   flex-wrap: wrap;
   align-content: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
 }
@@ -3415,6 +3416,7 @@ header h1 {
 .meeting-avatar-frame {
   width: 100%;
   flex: 1 1 auto;
+  min-height: 0;
   border-radius: 12px;
   overflow: visible; /* badge must sit above the frame edge */
   background: var(--surface);
@@ -3431,6 +3433,10 @@ header h1 {
 }
 
 .meeting-avatar-canvas {
+  /* Out of the flow: the draw buffer is sized from what is laid out here, so
+     a canvas that took part in layout could push its frame larger each frame. */
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;

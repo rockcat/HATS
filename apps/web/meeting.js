@@ -2,13 +2,13 @@
 // Loaded as <script type="module">; exposes window.meetingUI for app.js.
 // Three.js is loaded lazily so a CDN failure never prevents the overlay from working.
 
-import { collectVisemeMeshes, stepMorphWeights, applyMorphWeights } from './morph-lipsync.js';
-import { applyGlbRestPose } from './modules/avatar-core.js';
+import { makeLoader, makeRig, stepRig, disposeRig, visemeAt } from './modules/avatar-rig.js';
 import { speechStarted, speechEnded } from './modules/speech-activity.js';
 
 // Lazily resolved Three.js handles — null until first meeting opens
 let THREE = null;
 let GLTFLoader = null;
+let VRMLoaderPlugin = null;
 
 async function ensureThree() {
   if (THREE) return true;
@@ -19,10 +19,17 @@ async function ensureThree() {
     ]);
     THREE = threeModule;
     GLTFLoader = gltfModule.GLTFLoader;
-    return true;
   } catch {
     return false; // Three.js unavailable — avatars degrade gracefully
   }
+  // VRM avatars need this; without it they still load, but as plain glTF.
+  // Loaded apart so that GLB avatars still work if it fails.
+  try {
+    ({ VRMLoaderPlugin } = await import('@pixiv/three-vrm'));
+  } catch {
+    console.warn('[Meeting] three-vrm unavailable: VRM avatars will not move');
+  }
+  return true;
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -38,7 +45,7 @@ let speechEnabled   = true;
 let agentVoiceMap   = {};
 let agentSpeakerMap = {};
 
-// Per-participant Three.js slot: name → { renderer, scene, camera, visemeMeshes, morphWeights, targetViseme }
+// Per-participant Three.js slot: name → { renderer, scene, camera, rig, targetViseme, ... }
 const slots = {};
 
 // Raised hands
@@ -94,15 +101,42 @@ function createSlotRenderer(canvas) {
 
   let resolveLoaded;
   const glbLoaded = new Promise(res => { resolveLoaded = res; });
-  return { renderer, scene, camera, clock, mixer: null, visemeMeshes: [], morphWeights: {}, targetViseme: 'viseme_sil', glbLoaded, _resolveLoaded: resolveLoaded };
+  const slot = { renderer, scene, camera, clock, rig: null, targetViseme: 'viseme_sil', glbLoaded, _resolveLoaded: resolveLoaded, lost: false };
+
+  // The browser takes back WebGL contexts when a page holds too many. A lost
+  // context draws nothing, so stop trying and show the frame's background.
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    slot.lost = true;
+    console.warn('[Meeting] an avatar lost its WebGL context');
+  });
+  canvas.addEventListener('webglcontextrestored', () => { slot.lost = false; });
+  return slot;
+}
+
+/** For the lip-sync log: what kind of model a slot holds. */
+const describeRig = (rig) =>
+  !rig ? 'none' : rig.vrm ? 'vrm' : `glb with ${rig.visemeMeshes.length} mouth mesh(es)`;
+
+/** Size a slot's draw buffer to the canvas as laid out, so it is sharp and not stretched. */
+function resizeSlot(slot) {
+  const canvas = slot.renderer.domElement;
+  const w = Math.round(canvas.clientWidth)  || CANVAS_SIZE;
+  const h = Math.round(canvas.clientHeight) || CANVAS_SIZE;
+  if (slot.width === w && slot.height === h) return;
+  slot.width = w;
+  slot.height = h;
+  slot.renderer.setSize(w, h, false);
+  slot.camera.aspect = w / h;
+  slot.camera.updateProjectionMatrix();
 }
 
 function loadSlotGLB(slot, file, camPos, rotate, fov, scale) {
   if (!slot || !GLTFLoader) return;
   const toRemove = slot.scene.children.filter(c => !c.isLight);
   for (const c of toRemove) slot.scene.remove(c);
-  slot.visemeMeshes = [];
-  if (slot.mixer) { slot.mixer.stopAllAction(); slot.mixer = null; }
+  disposeRig(slot.rig);
+  slot.rig = null;
   slot.clock.getDelta(); // reset clock delta
   if (slot.loadGen == null) slot.loadGen = 0;
   const gen = ++slot.loadGen;
@@ -112,7 +146,7 @@ function loadSlotGLB(slot, file, camPos, rotate, fov, scale) {
   slot.glbLoaded = new Promise(res => { resolveLoaded = res; });
   slot._resolveLoaded = resolveLoaded;
 
-  new GLTFLoader().load(`/avatars/${file}`, gltf => {
+  makeLoader(file, GLTFLoader, VRMLoaderPlugin).load(`/avatars/${encodeURIComponent(file)}`, gltf => {
     if (gen !== slot.loadGen) { resolveLoaded(); return; } // stale load — discard
     slot.scene.add(gltf.scene);
 
@@ -128,18 +162,14 @@ function loadSlotGLB(slot, file, camPos, rotate, fov, scale) {
     slot.camera.position.set(camPos[0], camPos[1], camPos[2]);
     slot.camera.lookAt(new THREE.Vector3(camPos[0], camPos[1] - 0.08, 0));
 
-    slot.visemeMeshes = collectVisemeMeshes(gltf.scene);
-    applyGlbRestPose(gltf.scene);
-    // Start idle animations if the GLB has any
-    if (gltf.animations?.length > 0) {
-      slot.mixer = new THREE.AnimationMixer(gltf.scene);
-      for (const clip of gltf.animations) {
-        slot.mixer.clipAction(clip).play();
-      }
-    }
+    // Rest pose, lip sync, blinking and idle motion, for VRM and GLB alike.
+    slot.rig = makeRig(gltf, THREE);
 
     resolveLoaded();
-  }, undefined, () => resolveLoaded()); // error → resolve anyway so speech isn't blocked
+  }, undefined, (err) => {
+    console.warn(`[Meeting] could not load avatar ${file}:`, err?.message ?? err);
+    resolveLoaded(); // resolve anyway so speech isn't blocked
+  });
 }
 
 function renderAllSlots() {
@@ -147,38 +177,16 @@ function renderAllSlots() {
 
   for (const slot of Object.values(slots)) {
     const delta = slot.clock.getDelta();
+    if (slot.lost) continue;
 
-    // Advance idle animations (runs before viseme writes so lipsync overrides mouth tracks)
-    if (slot.mixer) slot.mixer.update(delta);
-
-    // Resolve target viseme from audio-aligned speech state (same approach as avatar.js)
+    // Resolve target viseme from audio-aligned speech state
     if (slot.speechCtx) {
       const t = Math.max(0, slot.speechCtx.currentTime - slot.speechStartAt);
-      const withinAudio = t < (slot.speechDuration ?? 0);
-      if (slot.speechVisemes) {
-        // Real Rhubarb viseme data — find the cue at time t
-        const cue = slot.speechVisemes.find(v => t >= v.start && t < v.end);
-        if (cue) {
-          slot.targetViseme = cue.viseme;
-        } else if (withinAudio) {
-          // t is within audio but no cue matched — gap in Rhubarb data or timing
-          // drift; fall back to synthetic oscillation so lips keep moving
-          slot.targetViseme = Math.floor(t / 0.18) % 2 === 0 ? 'viseme_aa' : 'viseme_sil';
-        } else {
-          slot.targetViseme = 'viseme_sil';
-        }
-      } else {
-        // No viseme data — synthetic oscillation for entire audio duration
-        slot.targetViseme = withinAudio
-          ? (Math.floor(t / 0.18) % 2 === 0 ? 'viseme_aa' : 'viseme_sil')
-          : 'viseme_sil';
-      }
+      slot.targetViseme = visemeAt(t, slot.speechDuration ?? 0, slot.speechVisemes);
     }
 
-    // Lerp morph weights toward target, then write to meshes
-    stepMorphWeights(slot.morphWeights, slot.targetViseme);
-    applyMorphWeights(slot.visemeMeshes, slot.morphWeights);
-
+    stepRig(slot.rig, slot.targetViseme, delta);
+    resizeSlot(slot);
     slot.renderer.render(slot.scene, slot.camera);
   }
 }
@@ -272,7 +280,7 @@ async function playSpeechChunk(chunk, name) {
         // Shift viseme clock back by output latency so lips match what is *heard*
         // rather than when audio is scheduled into the processing pipeline
         const latency = (ctx.outputLatency ?? 0) + (ctx.baseLatency ?? 0);
-        console.log(`[Meeting Lipsync] ${name}: ${visemes.length} visemes, audio=${audioDuration.toFixed(2)}s, latency=${latency.toFixed(3)}s, slot=${!!slots[name]}, meshes=${slots[name]?.visemeMeshes?.length ?? 0}`);
+        console.log(`[Meeting Lipsync] ${name}: ${visemes.length} visemes, audio=${audioDuration.toFixed(2)}s, latency=${latency.toFixed(3)}s, slot=${!!slots[name]}, rig=${describeRig(slots[name]?.rig)}`);
         if (slots[name]) {
           slots[name].speechVisemes    = visemes.length > 0 ? visemes : null;
           slots[name].speechStartAt    = startAt + latency;
@@ -508,12 +516,21 @@ function layoutMeetingAvatars() {
   const n = slots.length;
   if (n === 0) return;
 
-  const W = stage.clientWidth;
-  const H = stage.clientHeight;
-  const { cols } = getBestGrid(n, W, H);
+  // clientWidth/Height include the stage's padding, which the slots cannot use.
+  const pad = getComputedStyle(stage);
+  const W = stage.clientWidth  - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+  const H = stage.clientHeight - parseFloat(pad.paddingTop)  - parseFloat(pad.paddingBottom);
+  if (W <= 0 || H <= 0) return;
 
+  // Square slots, sized to fit the grid both ways. Sized by width alone, as
+  // before, one row in a wide window made each slot taller than the stage,
+  // and the top and bottom were cut off. Floored so rounding never wraps a
+  // slot onto a row of its own.
+  const { size } = getBestGrid(n, W, H);
+  const px = `${Math.max(0, Math.floor(size))}px`;
   slots.forEach(slot => {
-    slot.style.width = `${100 / cols}%`;
+    slot.style.width  = px;
+    slot.style.height = px;
   });
 }
 
@@ -734,8 +751,13 @@ window.meetingUI = {
 
       // Dispose Three.js renderers and mixers
       for (const slot of Object.values(slots)) {
-        if (slot.mixer) { slot.mixer.stopAllAction(); slot.mixer = null; }
+        disposeRig(slot.rig);
+        slot.rig = null;
         slot.renderer.dispose();
+        // dispose() keeps the WebGL context. Browsers allow about 16 a page
+        // and drop the oldest past that, so a few meetings in, avatars went
+        // blank. Give it back now.
+        slot.renderer.forceContextLoss();
       }
       for (const key of Object.keys(slots)) delete slots[key];
 
