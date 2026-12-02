@@ -3,6 +3,10 @@
 import { esc } from './utils.js';
 import { openFileViewer } from './file-preview.js';
 import { dashboardLinkFor, baseName, copyWithFeedback } from './file-links.js';
+import { RequestDrafts } from './request-drafts.js';
+
+/** Replies being typed, kept through the redraws that any request's change causes. */
+const drafts = new RequestDrafts();
 
 /** The documents a request is about, each to open or copy a link to. */
 function filesBody(req) {
@@ -93,10 +97,17 @@ function wirePending(item, req) {
   const errorEl = item.querySelector('.request-reply-error');
   const input = item.querySelector('.request-reply-input');
 
+  // Put back whatever was being typed before this redraw.
+  const draft = drafts.get(req.id);
+  input.value = draft.text;
+  area.hidden = !draft.open;
+  input.addEventListener('input', () => drafts.setText(req.id, input.value));
+
   item.addEventListener('click', (e) => {
     if (area.contains(e.target)) return;
     const opening = area.hidden;
     area.hidden = !opening;
+    drafts.setOpen(req.id, opening);
     if (opening) input.focus();
   });
 
@@ -105,7 +116,8 @@ function wirePending(item, req) {
     const response = input.value.trim();
     if (!response) { errorEl.textContent = 'Please enter a response.'; return; }
     btn.disabled = true; btn.textContent = '…'; errorEl.textContent = '';
-    await act(`/api/human-requests/${encodeURIComponent(req.id)}/respond`, errorEl, { response });
+    // Kept until the reply is accepted, so a failed send can be tried again.
+    if (await act(`/api/human-requests/${encodeURIComponent(req.id)}/respond`, errorEl, { response })) drafts.clear(req.id);
     btn.disabled = false; btn.textContent = 'Send Reply';
   });
 
@@ -115,16 +127,40 @@ function wirePending(item, req) {
     const btn = e.currentTarget;
     btn.disabled = true; errorEl.textContent = '';
     const note = input.value.trim();
-    await act(`/api/human-requests/${encodeURIComponent(req.id)}/dismiss`, errorEl,
-      note ? { note } : {});
+    if (await act(`/api/human-requests/${encodeURIComponent(req.id)}/dismiss`, errorEl,
+      note ? { note } : {})) drafts.clear(req.id);
     btn.disabled = false;
   });
 
-  // Just folds the box away — this used to delete the request.
+  // Just folds the box away — this used to delete the request. The text stays
+  // in the draft for when it is opened again.
   item.querySelector('.request-close-btn').addEventListener('click', (e) => {
     e.stopPropagation();
     area.hidden = true;
+    drafts.setOpen(req.id, false);
   });
+}
+
+/** Which reply box has the keyboard, and where in it, so a redraw can give it back. */
+function captureFocus(el) {
+  const active = document.activeElement;
+  if (!active?.classList.contains('request-reply-input') || !el.contains(active)) return null;
+  return {
+    id: active.closest('.request-item')?.dataset.id,
+    start: active.selectionStart,
+    end: active.selectionEnd,
+    scrollTop: active.scrollTop,
+  };
+}
+
+function restoreFocus(el, focus) {
+  if (!focus?.id) return;
+  const item = [...el.querySelectorAll('.request-item')].find(i => i.dataset.id === focus.id);
+  const input = item?.querySelector('.request-reply-input');
+  if (!input || input.closest('.request-reply-area')?.hidden) return;
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(focus.start, focus.end);
+  input.scrollTop = focus.scrollTop;
 }
 
 export function renderRequests(requests) {
@@ -132,6 +168,11 @@ export function renderRequests(requests) {
   if (!el) return;
 
   const pending = requests.filter(r => r.status === 'pending');
+  // A request answered or dismissed elsewhere needs no reply from here.
+  drafts.keepOnly(pending.map(r => r.id));
+  const focus = captureFocus(el);
+  const scrollTop = el.scrollTop;
+
   const badge = document.getElementById('requests-badge');
   if (badge) {
     badge.textContent = String(pending.length);
@@ -177,4 +218,7 @@ export function renderRequests(requests) {
     if (req.status === 'pending') wirePending(item, req);
     el.appendChild(item);
   }
+
+  el.scrollTop = scrollTop;
+  restoreFocus(el, focus);
 }
