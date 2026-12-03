@@ -2,6 +2,7 @@
 
 import { esc } from './utils.js';
 import { fmtTokens } from './utils.js';
+import { tipPosition } from './tip-position.js';
 
 export const PIE_COLORS = [
   '#58a6ff','#3fb950','#e3b341','#f85149','#8957e5',
@@ -198,9 +199,13 @@ export function renderHourlyChart(records) {
       `<div class="tel-tip-row"><span class="tel-tip-dot" style="background:${agentColor[a]}"></span><span>${esc(a)}</span><span>$${slot.data[a].cost.toFixed(4)}</span></div>`
     ).join('');
     tooltip.innerHTML = `<div class="tel-tip-time">${timeStr}</div>${rows}<div class="tel-tip-total">$${total.toFixed(4)}</div>`;
-    tooltip.hidden    = false;
-    tooltip.style.left = Math.min(e.clientX + 14, window.innerWidth - 180) + 'px';
-    tooltip.style.top  = (e.clientY - 60) + 'px';
+    // A fixed popup inside a transformed panel is placed against the panel, not the window.
+    if (tooltip.parentElement !== document.body) document.body.appendChild(tooltip);
+    tooltip.hidden = false;
+    const { left, top } = tipPosition(e.clientX, e.clientY,
+      tooltip.offsetWidth, tooltip.offsetHeight, window.innerWidth, window.innerHeight);
+    tooltip.style.left = left + 'px';
+    tooltip.style.top  = top + 'px';
   };
   canvas.onmouseleave = () => { if (tooltip) tooltip.hidden = true; };
 

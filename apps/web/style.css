@@ -3211,6 +3211,7 @@ button.request-ticket-ref:hover { text-decoration: underline; }
   pointer-events: none;
   z-index: 9999;
   min-width: 150px;
+  max-width: min(320px, calc(100vw - 16px));
   box-shadow: 0 4px 12px rgba(0,0,0,0.4);
 }
 
@@ -3233,6 +3234,13 @@ button.request-ticket-ref:hover { text-decoration: underline; }
   height: 8px;
   border-radius: 2px;
   flex-shrink: 0;
+}
+
+.tel-tip-row span:nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tel-tip-row span:last-child {
