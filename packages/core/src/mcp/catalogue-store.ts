@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from 'fs';
 import path from 'path';
 import { DiscoveredTool, MCPCatalogueEntry } from './mcp-catalogue.js';
 import { builtin } from './builtin-server.js';
+import { GOOGLE_MARKETING_ENTRIES } from './google-marketing-entries.js';
 
 // All built-in entries serialised as plain JSON-compatible objects.
 // Uses ~/ prefix for home-directory paths (expanded by resolveConfig at connect time).
@@ -256,6 +257,7 @@ export const BUILTIN_CATALOGUE: MCPCatalogueEntry[] = [
     notes: 'Requires Python 3.12+ and uv (install uv with: pip install uv). No npm package exists for POP3 — this runs a Python-based server via uvx. For Gmail set POP3_SERVER=pop.gmail.com and use an App Password.',
     url: 'https://github.com/ptbsare/email-mcp-server',
   },
+  ...GOOGLE_MARKETING_ENTRIES,
   {
     id: 'microsoft-365',
     name: 'Microsoft 365',
