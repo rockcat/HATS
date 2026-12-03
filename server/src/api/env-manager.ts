@@ -1,6 +1,5 @@
 import { readFile, writeFile } from 'fs/promises';
-
-const SECRET_PATTERN = /(_API_KEY|_SECRET|_TOKEN|_PASSWORD)$/i;
+import { SECRET_PATTERN } from '../settings-crypto.js';
 
 export interface EnvEntry {
   key: string;
@@ -52,17 +51,12 @@ export function parseEnv(raw: string): EnvEntry[] {
 }
 
 /**
- * Write updated key/value pairs back to the .env file.
- * Existing keys are updated in-place; new keys are appended.
+ * A .env file's text with these values changed: existing keys are updated in
+ * place, new ones appended, comments and order kept.
  */
-export async function writeEnvFile(filePath: string, updates: Record<string, string>): Promise<void> {
-  let raw = '';
-  try { raw = await readFile(filePath, 'utf-8'); } catch { /* new file */ }
-
+export function updateEnvText(raw: string, updates: Record<string, string>): string {
   const handled = new Set<string>();
-  const lines = raw.split(/\r?\n/);
-
-  const newLines = lines.map(line => {
+  const newLines = (raw ? raw.split(/\r?\n/) : []).map(line => {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) return line;
     const eqIdx = trimmed.indexOf('=');
@@ -81,5 +75,12 @@ export async function writeEnvFile(filePath: string, updates: Record<string, str
 
   // Remove trailing blank lines then add one newline at end
   while (newLines.length > 0 && !newLines[newLines.length - 1]!.trim()) newLines.pop();
-  await writeFile(filePath, newLines.join('\n') + '\n', 'utf-8');
+  return newLines.join('\n') + '\n';
+}
+
+/** Write updated key/value pairs back to the .env file. */
+export async function writeEnvFile(filePath: string, updates: Record<string, string>): Promise<void> {
+  let raw = '';
+  try { raw = await readFile(filePath, 'utf-8'); } catch { /* new file */ }
+  await writeFile(filePath, updateEnvText(raw, updates), 'utf-8');
 }

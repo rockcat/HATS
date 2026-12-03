@@ -1001,15 +1001,16 @@ paths:
       tags: [Settings]
       summary: The runner's settings
       operationId: getEnv
+      description: Secret values (names ending _KEY, _TOKEN, _SECRET, _PASSWORD or _PASS) are blank for anyone but an admin.
       parameters: [{ name: keys, in: query, description: Comma-separated keys whose running value to report too, schema: { type: string } }]
       responses: { '200': { $ref: '#/components/responses/Json' } }
     post:
       tags: [Settings]
       summary: Change settings
       operationId: setEnv
-      description: Locked keys are saved but not applied, and are listed in `locked`.
+      description: Admins only. Takes effect at once, and is kept for the next start. Locked keys are saved but not applied, and are listed in `locked`. In a container, secret values are encrypted on file with HATS_SECRET_KEY, or a key kept beside the settings file; HATS_SECRET_KEY itself is never saved.
       requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: { type: string } } } } }
-      responses: { '200': { description: Saved, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean }, locked: { type: array, items: { type: string } } } } } } } }
+      responses: { '200': { description: Saved, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean }, locked: { type: array, items: { type: string } } } } } } }, '403': { $ref: '#/components/responses/Forbidden' } }
   /api/debug/logging:
     get: { tags: [Settings], summary: Whether prompts are logged, operationId: getPromptLogging, responses: { '200': { $ref: '#/components/responses/Json' } } }
     post:

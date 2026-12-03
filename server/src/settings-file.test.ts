@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { mkdtemp, writeFile } from 'fs/promises';
+import { mkdtemp, readFile, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import * as path from 'path';
-import { applicable, loadSettingsFile, lockedKeys, settingsFile } from './settings-file.js';
+import { applicable, loadSettingsFile, lockedKeys, readSettings, saveSettings, settingsFile } from './settings-file.js';
 import { withEffective } from './api/env-manager.js';
 
 const saved = async (text: string) => {
@@ -84,5 +84,51 @@ describe('what the Settings panel is shown', () => {
   it('shows the running value, not a blank on file that is never applied', () => {
     const shown = withEffective([{ key: 'BRAVE_API_KEY', value: '', isSecret: true }], [], { BRAVE_API_KEY: 'b-1' });
     expect(shown).toEqual([{ key: 'BRAVE_API_KEY', value: 'b-1', isSecret: true }]);
+  });
+});
+
+describe('secrets on file', () => {
+  it('are encrypted when saved to the data directory, and read back by the next start', async () => {
+    const file = await saved('');
+    await saveSettings(file, { OPENAI_API_KEY: 'sk-live-1', OPENAI_MODEL: 'gpt-4.1' }, { HATS_SETTINGS_FILE: file });
+    const text = await readFile(file, 'utf-8');
+    expect(text).not.toContain('sk-live-1');
+    expect(text).toContain('OPENAI_MODEL=gpt-4.1');
+
+    const env: Record<string, string | undefined> = { HATS_SETTINGS_FILE: file };
+    loadSettingsFile(env);
+    expect(env['OPENAI_API_KEY']).toBe('sk-live-1');
+  });
+
+  it('that are still plain on file are encrypted the next time it is read', async () => {
+    const file = await saved('# mine\nBRAVE_API_KEY=b-1\nOLLAMA_MODEL=llama3.2\n');
+    const env: Record<string, string | undefined> = { HATS_SETTINGS_FILE: file };
+    loadSettingsFile(env);
+    expect(env['BRAVE_API_KEY']).toBe('b-1');
+    const text = await readFile(file, 'utf-8');
+    expect(text).toContain('# mine');
+    expect(text).not.toContain('b-1');
+    expect(text).toContain('OLLAMA_MODEL=llama3.2');
+  });
+
+  it('stay plain in .env, which node reads as it is', async () => {
+    const file = await saved('');
+    await saveSettings(file, { OPENAI_API_KEY: 'sk-1' }, {});
+    expect(await readFile(file, 'utf-8')).toBe('OPENAI_API_KEY=sk-1\n');
+    expect(readSettings(file, {}).entries[0]?.value).toBe('sk-1');
+  });
+
+  it('never include the key that locks them', async () => {
+    const file = await saved('');
+    await saveSettings(file, { HATS_SECRET_KEY: 'p', OLLAMA_MODEL: 'x' }, { HATS_SETTINGS_FILE: file });
+    expect(await readFile(file, 'utf-8')).not.toContain('HATS_SECRET_KEY');
+  });
+
+  it('that no key opens are left out, not applied as ciphertext', async () => {
+    const file = await saved('');
+    await saveSettings(file, { OPENAI_API_KEY: 'sk-1' }, { HATS_SETTINGS_FILE: file, HATS_SECRET_KEY: 'one' });
+    const env: Record<string, string | undefined> = { HATS_SETTINGS_FILE: file, HATS_SECRET_KEY: 'another' };
+    expect(loadSettingsFile(env)).toEqual([]);
+    expect(env['OPENAI_API_KEY']).toBeUndefined();
   });
 });

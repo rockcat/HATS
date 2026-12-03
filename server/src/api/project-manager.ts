@@ -4,8 +4,8 @@ import * as path from 'path';
 import { TeamOrchestrator } from '../orchestrator/orchestrator.js';
 import { TelemetryStore } from '../store/telemetry-store.js';
 import { allProjectsTelemetry } from '../store/all-projects-telemetry.js';
-import { readEnvFile, writeEnvFile, withEffective } from './env-manager.js';
-import { applicable, lockedKeys } from '../settings-file.js';
+import { withEffective } from './env-manager.js';
+import { applicable, lockedKeys, readSettings, saveSettings } from '../settings-file.js';
 import { listFilesRecursive } from './api-utils.js';
 import { openFolder, inContainer } from './open-folder.js';
 import { zipProjectFiles } from './project-files-zip.js';
@@ -42,6 +42,8 @@ export interface ProjectManagerDeps {
   setProjectId(id: string): void;
   getProjectsRoot(): string | null;
   getEnvPath(): string;
+  /** Settings hold every API key the runner uses: only an admin sees or changes them. */
+  isAdmin(req: IncomingMessage): boolean;
   switchProject(newId: string): Promise<void>;
   /** Why this runner cannot switch projects, such as being locked; null when it can. */
   switchRefusal(): string | null;
@@ -282,14 +284,17 @@ export class ProjectManager {
     if (pathname === '/api/env' && method === 'GET') {
       // ?keys=A,B — also report the running value of keys the file leaves out.
       const keys = (url.searchParams.get('keys') ?? '').split(',').filter(Boolean);
-      json(res, 200, withEffective(await readEnvFile(this.deps.getEnvPath()), keys, process.env));
+      const shown = withEffective(readSettings(this.deps.getEnvPath()).entries, keys, process.env);
+      // Others see which secrets are set, never what they are.
+      json(res, 200, this.deps.isAdmin(req) ? shown : shown.map(e => (e.isSecret ? { ...e, value: '' } : e)));
       return true;
     }
 
     if (pathname === '/api/env' && method === 'POST') {
+      if (!this.deps.isAdmin(req)) { json(res, 403, { error: 'Only an admin can change settings' }); return true; }
       const body    = await readBody(req);
       const updates = JSON.parse(body) as Record<string, string>;
-      await writeEnvFile(this.deps.getEnvPath(), updates);
+      await saveSettings(this.deps.getEnvPath(), updates);
       // Locked keys are kept on file but not applied — see settings-file.ts.
       const locked = lockedKeys();
       Object.assign(process.env, applicable(updates, locked));

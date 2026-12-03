@@ -283,6 +283,7 @@ export class APIServer {
       setProjectId:     (id) => { self.projectId = id; },
       getProjectsRoot:  () => self.projectsRoot,
       getEnvPath:       () => self.envPath,
+      isAdmin:          (req) => sessionOf(req)?.role === 'admin',
       switchProject:    (id) => self.switchProject(id),
       // Only a runner with a runner manager has others to collide with.
       switchRefusal:    () => switchRefusal(self.runnerManagerUrl !== null),
