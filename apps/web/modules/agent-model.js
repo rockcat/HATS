@@ -8,6 +8,7 @@ import {
   loadProviders, populateProviderSelect, populateModelSelect, applyLocalProviderUI,
 } from './providers.js';
 import { updatePricingHint } from './pricing.js';
+import { showSleepState } from './agent-sleep.js';
 
 const el = id => document.getElementById(id);
 
@@ -67,10 +68,11 @@ export async function bindAgentModel(agent) {
   await showModels(agent?.provider ?? 'anthropic', agent?.model ?? '');
 }
 
-/** Keep the spend current while the panel is open. */
+/** Keep the spend, and whether it is asleep, current while the panel is open. */
 export function refreshAgentSpend(agent) {
   const spend = el('agent-config-spend');
   if (spend) spend.textContent = spendText(agent);
+  showSleepState(agent);
 }
 
 export function initAgentModel() {

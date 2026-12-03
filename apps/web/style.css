@@ -2392,6 +2392,23 @@ header h1 {
 .agent-remove-btn:hover {
   background: rgba(248,81,73,0.12);
 }
+.agent-detail.chat-mode .agent-sleep-btn { display: none; }
+.agent-sleep-btn {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  margin-right: 4px;
+}
+.agent-sleep-btn:hover { color: var(--text); background: var(--surface-3); }
+.agent-sleep-btn--asleep { color: var(--accent); border-color: var(--accent); }
+
+/* An agent put to sleep: still on the team, taking no part. */
+.agent-card.agent-card--asleep { opacity: 0.55; }
+.agent-card--asleep .state-dot { background: var(--text-muted); }
 
 .agent-comms {
   display: flex;

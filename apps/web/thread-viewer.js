@@ -94,6 +94,7 @@ class ConversationThreads extends HTMLElement {
         this._agentNames = agents.map(a => a.name);
         const found = agents.find(a => a.name === this._agentName);
         this._agentBusy = !!found?.busy;
+        this._asleep = !!found?.sleeping;
         this._costPause = found?.costIdled
           ? { until: found.costIdleUntil, spent: found.hourlyCost, max: found.maxCostPerHour }
           : null;
@@ -428,7 +429,7 @@ class ConversationThreads extends HTMLElement {
    * seconds away, and the gap is exactly when it looks as if nothing happened.
    */
   _isThinking(pending) {
-    if (this._costPause) return false;   // it is not thinking: it is waiting, and says so
+    if (this._asleep || this._costPause) return false;  // it is not thinking: it is waiting, and says so
     return this._agentBusy || pending.length > 0;
   }
 
@@ -438,7 +439,7 @@ class ConversationThreads extends HTMLElement {
     let prevRole = null;
 
     if (!messages || messages.length === 0) {
-      if (this._costPause) parts.push(this._costPauseNotice());
+      if (this._asleep || this._costPause) parts.push(this._pauseNotice());
       else if (thinking) parts.push(this._thinkingBubble());
       else parts.push('<div class="empty-msg">No messages yet</div>');
       return parts.join('');
@@ -496,10 +497,19 @@ class ConversationThreads extends HTMLElement {
       }
     }
 
-    if (this._costPause) parts.push(this._costPauseNotice());
+    if (this._asleep || this._costPause) parts.push(this._pauseNotice());
     else if (thinking) parts.push(this._thinkingBubble());
 
     return parts.join('');
+  }
+
+  /** Why the agent is not answering: asleep, or over its budget. */
+  _pauseNotice() {
+    if (!this._asleep) return this._costPauseNotice();
+    const who = this._esc(this._agentName || 'This agent');
+    return `<div class="cost-pause" role="status">
+      <strong>${who} is asleep</strong>: messages wait until you wake them with Sleep / Wake in their panel.
+    </div>`;
   }
 
   /**

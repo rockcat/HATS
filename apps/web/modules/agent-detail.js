@@ -14,6 +14,7 @@ import { bindAgentLimits, saveAgentLimits } from './agent-limits.js';
 import { bindAgentModel, initAgentModel, saveAgentModel } from './agent-model.js';
 import { bindAgentTools, initAgentTools, saveAgentTools } from './agent-tools.js';
 import { initAgentTransfer, resetAgentTransfer } from './agent-transfer.js';
+import { initAgentSleep, showSleepState } from './agent-sleep.js';
 
 export let activeDetailAgent = null;
 let activeChatAgent          = null;
@@ -414,6 +415,7 @@ export function initAgentDetail() {
       .then(res => { if (res.error) { alert(res.error); return; } closeAgentDetail(); });
   });
 
+  initAgentSleep(() => activeDetailAgent);
   initAgentPrompt();
   initAgentModel();
   initAgentTools();
@@ -461,6 +463,7 @@ export function openAgentDetail(name, chatOnly = false) {
 
   const agent = state.agents.find(a => a.name === name);
   const c     = agent ? hat(agent.hatType) : hat('white');
+  showSleepState(agent);
 
   const nameInput = document.getElementById('agent-detail-name');
   nameInput.value = name;

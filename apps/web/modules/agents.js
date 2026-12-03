@@ -70,7 +70,8 @@ export function applyCardData(el, agent) {
 
   const dot = el.querySelector('.state-dot');
   dot.className = 'state-dot ' + agent.state;
-  el.querySelector('.state-label').textContent = STATE_LABEL[agent.state] || agent.state;
+  el.querySelector('.state-label').textContent = agent.sleeping ? 'Asleep' : (STATE_LABEL[agent.state] || agent.state);
+  el.classList.toggle('agent-card--asleep', !!agent.sleeping);
 
   el.querySelector('.agent-activity-text').textContent = agent.activity || '';
 
