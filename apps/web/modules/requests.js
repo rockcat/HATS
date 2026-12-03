@@ -4,6 +4,9 @@ import { esc } from './utils.js';
 import { openFileViewer } from './file-preview.js';
 import { dashboardLinkFor, baseName, copyWithFeedback } from './file-links.js';
 import { RequestDrafts } from './request-drafts.js';
+import { state } from './state.js';
+import { openTicketModal } from './kanban.js';
+import { ticketButton, linkTicketRefs } from './ticket-links.js';
 
 /** Replies being typed, kept through the redraws that any request's change causes. */
 const drafts = new RequestDrafts();
@@ -33,6 +36,19 @@ function wireFiles(item) {
       void copyWithFeedback(dashboardLinkFor(path), e.currentTarget);
     });
   }
+}
+
+/**
+ * The tickets a request names, each opening the ticket: the badge for its own
+ * ticket, and any ticket id written in the message.
+ */
+function wireTickets(item, req, known) {
+  const slot = item.querySelector('.request-ticket-slot');
+  const id = req.relatedTicketId;
+  if (id && known.has(id)) slot.replaceWith(ticketButton(id, openTicketModal, 'request-ticket-ref'));
+  else if (id) slot.outerHTML = `<span class="request-ticket-ref" title="This ticket no longer exists">${esc(id)}</span>`;
+  else slot.remove();
+  linkTicketRefs(item.querySelector('.request-message'), known, openTicketModal);
 }
 
 /** Fire an action and surface the failure in the row rather than swallowing it. */
@@ -184,6 +200,7 @@ export function renderRequests(requests) {
     return;
   }
 
+  const knownTickets = new Set((state.tickets ?? []).map(t => t.id));
   const resolved = requests.filter(r => r.status !== 'pending');
   el.innerHTML = resolved.length > 0
     ? `<div class="requests-toolbar"><button class="requests-clear-btn" id="requests-clear-answered">Clear resolved (${resolved.length})</button></div>`
@@ -199,15 +216,11 @@ export function renderRequests(requests) {
 
     const timeStr = new Date(req.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const msgHtml = window.marked ? window.marked.parse(req.message) : esc(req.message);
-    const ticketBadge = req.relatedTicketId
-      ? `<span class="request-ticket-ref" title="Related ticket">${esc(req.relatedTicketId)}</span>`
-      : '';
-
     item.innerHTML = `
       <div class="request-header">
         <span class="request-agent">${esc(req.agentName)}</span>
         ${statusBadge(req)}
-        ${ticketBadge}
+        <span class="request-ticket-slot"></span>
         <span class="request-time">${timeStr}</span>
       </div>
       <div class="request-message">${msgHtml}</div>
@@ -215,6 +228,7 @@ export function renderRequests(requests) {
       ${req.status === 'pending' ? pendingBody() : resolvedBody(req)}`;
 
     wireFiles(item);
+    wireTickets(item, req, knownTickets);
     if (req.status === 'pending') wirePending(item, req);
     el.appendChild(item);
   }

@@ -297,7 +297,8 @@ function openNewTicketModal() {
   document.getElementById('edit-title').focus();
 }
 
-function openTicketModal(id) {
+/** Show ticket `id` for reading and editing; also used from the Requests panel. */
+export function openTicketModal(id) {
   const ticket = state.tickets.find(t => t.id === id);
   if (!ticket) return;
 

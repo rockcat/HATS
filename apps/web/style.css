@@ -2785,8 +2785,17 @@ header h1 {
 .request-ticket-ref {
   font-size: 8px; font-family: ui-monospace, monospace;
   color: var(--text-muted); background: var(--bg-2);
-  padding: 1px 5px; border-radius: 3px;
+  padding: 1px 5px; border-radius: 3px; border: none;
 }
+button.request-ticket-ref { cursor: pointer; color: var(--accent, #58a6ff); }
+button.request-ticket-ref:hover { text-decoration: underline; }
+
+/* A ticket id written in a message, opening the ticket. */
+.ticket-ref {
+  font: inherit; color: var(--accent, #58a6ff); background: none;
+  border: none; padding: 0; cursor: pointer; text-decoration: underline dotted;
+}
+.ticket-ref:hover { text-decoration: underline; }
 
 .request-time { font-size: 9px; color: var(--text-muted); margin-left: auto; }
 
