@@ -233,18 +233,21 @@ export class Agent implements IAgent {
   }
 
   private async processInbox(): Promise<void> {
-    if (this.processing || this.stopped) return;
+    // Asleep, messages wait in the inbox until setSleeping(false).
+    if (this.processing || this.stopped || this.isSleeping()) return;
     this.processing = true;
 
     try {
       // Drain priority messages first (e.g. human broadcasts)
       while (this.priorityInbox.length > 0) {
+        if (this.isSleeping()) break; // put to sleep mid-way: the rest waits
         this.interruptFlag = false;
         const message = this.priorityInbox.shift()!;
         await this.processMessage(message);
       }
       // Then regular inbox
       while (this.inbox.length > 0) {
+        if (this.isSleeping()) break;
         if (this._state === AgentState.WaitingForHelp) break; // pause until unblocked
         if (this.interruptFlag) break; // new interrupt arrived — re-enter to handle it
         if (this.isHourlyCostExceeded()) {
@@ -265,7 +268,7 @@ export class Agent implements IAgent {
     } finally {
       this.processing = false;
       // If a new interrupt arrived while we were in the finally, kick off again
-      if (this.priorityInbox.length > 0) {
+      if (this.priorityInbox.length > 0 && !this.isSleeping()) {
         this.processInbox().catch((err) => log.error(`[${this.name}] inbox error:`, err));
       }
     }
@@ -512,6 +515,14 @@ export class Agent implements IAgent {
   getHourlyCost(): number { return this.hourlyCost; }
   isCostIdled(): boolean { return this.costIdleTimer !== null; }
   getCostIdleUntil(): number | null { return this.costIdleUntil; }
+  isSleeping(): boolean { return this.config.sleeping === true; }
+  setSleeping(sleeping: boolean): void {
+    this.config.sleeping = sleeping || undefined;
+    if (sleeping || this.stopped) return;
+    if (this.inbox.length > 0 || this.priorityInbox.length > 0) {
+      this.processInbox().catch((err) => log.error(`[${this.name}] wake error:`, err));
+    }
+  }
 
   markTaskComplete(): void {
     this.applyEvent('task_complete');

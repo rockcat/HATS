@@ -95,6 +95,7 @@ export function buildAgentStatuses(
       hourlyCost: a.getHourlyCost(),
       costIdled: a.isCostIdled(),
       costIdleUntil: a.getCostIdleUntil(),
+      sleeping: a.isSleeping(),
     };
   });
 }

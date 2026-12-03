@@ -25,6 +25,7 @@ export async function handleCLICommand(line: string, ctx: CLIContext): Promise<s
     if (!message) return 'Usage: @AgentName message';
     await ctx.orchestrator.humanMessage(name, message, ctx.threadId);
     const ticketId = ctx.agentTicketMap.get(name.toLowerCase());
+    if (ctx.orchestrator.isSleeping(name)) return `${name} is asleep: your message will wait until you wake them.`;
     if (ticketId) ctx.updateKanbanColumn(ticketId, 'in_progress').catch(() => {});
     return `→ Sent to ${name}`;
   }

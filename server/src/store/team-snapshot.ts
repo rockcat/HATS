@@ -42,6 +42,8 @@ export interface AgentDefinition {
   scheduledActionIds: string[];
   maxContextTokens?: number;
   maxCostPerHour?: number;
+  /** Asleep: on the team but taking no part until woken. */
+  sleeping?: boolean;
   needs?: import('../../../packages/contracts/src/types.js').AgentNeeds;
   /** Free text added to the agent's system prompt. */
   instructions?: string;

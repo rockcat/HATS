@@ -96,6 +96,7 @@ export function toDeployedAgent(agent: IAgent, existing?: DeployedAgent): Deploy
       upfrontTools: agent.config.upfrontTools,
     }),
     ...(agent.config.needs && { needs: agent.config.needs }),
+    ...(agent.config.sleeping && { sleeping: true }),
     enabled: true,
     ...(existing?.deployedAt && { deployedAt: existing.deployedAt }),
   });
@@ -139,5 +140,6 @@ export function toAgentConfig(
     maxContextTokens: deployed.limits?.maxContextTokens,
     maxCostPerHour: deployed.limits?.maxCostPerHour,
     needs: deployed.needs,
+    sleeping: deployed.sleeping,
   }) as AgentConfig;
 }

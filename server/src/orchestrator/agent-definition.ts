@@ -61,6 +61,7 @@ export function definitionOf(
     // next time it was built — a project switch, a restore — it had none.
     maxContextTokens:           c.maxContextTokens,
     maxCostPerHour:             c.maxCostPerHour,
+    ...(c.sleeping && { sleeping: true }),
     needs:                      c.needs,
     instructions:               c.instructions,
     promptMode:                 c.promptMode,
@@ -88,6 +89,7 @@ export function configFrom(
     upfrontTools:               def.upfrontTools,
     maxContextTokens:           def.maxContextTokens,
     maxCostPerHour:             def.maxCostPerHour,
+    ...(def.sleeping && { sleeping: true }),
     needs:                      def.needs,
     instructions:               def.instructions,
     promptMode:                 def.promptMode,

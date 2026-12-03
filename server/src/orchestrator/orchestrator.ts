@@ -187,7 +187,7 @@ export class TeamOrchestrator {
       undefined,
       (agentName) => ({ human: this.humanName, email: this.getAgent(agentName)?.config.identity.email }),
     );
-    this.agendaRunner.setWaiting((agentName) => this.isAway(agentName));
+    this.agendaRunner.setWaiting((agentName) => this.isAway(agentName) || this.isSleeping(agentName));
     this.agendaRunner.start();
   }
 
@@ -1069,6 +1069,23 @@ export class TeamOrchestrator {
 
   isAway(name: string): boolean { return this.away.has(name.toLowerCase()); }
 
+  /** Asleep: on the team but taking no part. False for an agent not here. */
+  isSleeping(name: string): boolean { return this.findByName(name)?.isSleeping() ?? false; }
+
+  /**
+   * Put an agent to sleep, or wake it. Asleep, what is sent to it waits and
+   * its scheduled actions hold; the team is told it is unavailable.
+   */
+  async setAgentSleeping(name: string, sleeping: boolean): Promise<void> {
+    const agent = this.requireAgent(name);
+    if (agent.isSleeping() === sleeping) return;
+    agent.setSleeping(sleeping);
+    this.rebuildTeamContext();
+    await this.announce([sleeping
+      ? `${agent.name} is asleep and unavailable until ${this.humanName} wakes them.`
+      : `${agent.name} is awake and available again.`]);
+  }
+
   /**
    * Drop scheduled tasks of agents no longer on the team. Run once the team is
    * loaded. An empty team is left alone: that more likely means the team
@@ -1185,6 +1202,7 @@ export class TeamOrchestrator {
   async broadcastHumanMessage(content: string): Promise<void> {
     await this.store.append('human_broadcast', { content });
     for (const agent of this.agents.values()) {
+      if (agent.isSleeping()) continue; // takes no part, so is not interrupted
       const msg = buildMessage('human', agent.name, 'direct', content);
       agent.markHelpReceived();
       agent.interrupt(msg);
@@ -1437,7 +1455,8 @@ export class TeamOrchestrator {
         const hats = a.config.hatType;
         const spec = a.config.identity.specialisation;
         const hatLabel = hats.filter(h => h !== 'none').map(h => h.charAt(0).toUpperCase() + h.slice(1)).join(' + ') || 'No Hat';
-        return `- ${a.name} (${hatLabel})${spec ? ` — ${spec}` : ''}`;
+        const asleep = a.isSleeping() ? ' [ASLEEP: unavailable. Do not message, assign work to or invite them until they are awake]' : '';
+        return `- ${a.name} (${hatLabel})${spec ? ` — ${spec}` : ''}${asleep}`;
       })
       .join('\n');
 

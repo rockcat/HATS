@@ -137,6 +137,8 @@ export interface DeployedAgent {
   needs?: AgentNeeds;
   /** At home, while the agent visits another team: its place is kept, and it is not run here. */
   away?: { visit: string; host: string };
+  /** Put to sleep by a person: run, but taking no part until woken. Unlike `enabled: false`, it stays on the team. */
+  sleeping?: boolean;
   /** At a host team: the visit this agent is here on. Its `home` names where it belongs. */
   visit?: string;
   /** At its new team, until its runner has it running: the move that brought it, and its pack. */

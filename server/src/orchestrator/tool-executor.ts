@@ -255,12 +255,18 @@ export function buildToolExecutor(ctx: ToolCallContext, mcp: MCPRegistry) {
   };
 }
 
+/** What an agent is told when it reaches for a teammate who is asleep. */
+export function asleepReply(name: string): string {
+  return `${name} is asleep and unavailable until the human wakes them. Carry on without them, or ask someone else.`;
+}
+
 export async function executeToolCall(ctx: ToolCallContext, agentName: string, call: ToolCall): Promise<string> {
   switch (call.name) {
     case 'send_message': {
       const { to, message } = call.arguments as { to: string; message: string };
       const target = ctx.findByName(to);
       if (!target) return `No agent named "${to}" on this team.`;
+      if (target.isSleeping()) return asleepReply(to);
       if (!message || !message.trim()) return `Message content is empty — call was rejected. Please include the full message content in the "message" argument and retry.`;
       const msg = buildMessage(agentName, to, 'direct', message);
       await ctx.store.append('direct_message', { from: agentName, to, content: message });
@@ -332,7 +338,9 @@ export async function executeToolCall(ctx: ToolCallContext, agentName: string, c
 
     case 'assign_task': {
       const { agent, task, context, projectName } = call.arguments as { agent: string; task: string; context?: string; projectName?: string };
-      if (!ctx.findByName(agent)) return `No agent named "${agent}" on this team.`;
+      const assignee = ctx.findByName(agent);
+      if (!assignee) return `No agent named "${agent}" on this team.`;
+      if (assignee.isSleeping()) return asleepReply(agent);
       const taskId = await ctx.createTask(agent, agentName, task, context, projectName);
       const storedTask = ctx.tasks.get(taskId)!;
       const folderNote = storedTask.projectFolder
@@ -353,6 +361,8 @@ export async function executeToolCall(ctx: ToolCallContext, agentName: string, c
       const { participants, topic, agenda } = call.arguments as { participants: string[]; topic: string; agenda?: string };
       const invalid = participants.filter((p) => p !== 'human' && !ctx.hasAgentWithName(p));
       if (invalid.length > 0) return `Unknown participants: ${invalid.join(', ')}`;
+      const sleeping = participants.filter((p) => ctx.findByName(p)?.isSleeping());
+      if (sleeping.length > 0) return `${sleeping.join(', ')} ${sleeping.length === 1 ? 'is' : 'are'} asleep and cannot join. Invite the others, or wait until they are awake.`;
       await ctx.startMeeting(agentName, participants, topic, agenda);
       return `Meeting "${topic}" started.`;
     }

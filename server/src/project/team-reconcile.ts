@@ -75,6 +75,7 @@ const SECTIONS = {
     upfrontTools: a.tools?.upfrontTools,
   }),
   needs:    (a: DeployedAgent) => a.needs,
+  sleeping: (a: DeployedAgent) => a.sleeping === true,
 };
 type Section = keyof typeof SECTIONS;
 
@@ -165,6 +166,7 @@ async function updateAgent(orch: TeamOrchestrator, from: DeployedAgent, to: Depl
     orch.updateAgentUpfrontTools(name, to.tools?.upfrontTools);
   }
   if (sections.includes('needs')) orch.updateAgentNeeds(name, to.needs);
+  if (sections.includes('sleeping')) await orch.setAgentSleeping(name, to.sleeping === true);
 }
 
 /** Agents leaving on a visit, arriving on one, coming back, or going home: each a step of its own. */

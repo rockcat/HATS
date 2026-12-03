@@ -147,6 +147,7 @@ export class KanbanManager {
       const agentName = this.deps.resolveAgentName(ticket.assignee);
       const isKnown   = orch.listAgents().some(a => a.name.toLowerCase() === agentName.toLowerCase());
       if (!isKnown) continue;
+      if (orch.isSleeping(agentName)) continue; // or the nudges pile up for waking
       const activity = this.deps.agentActivity.get(agentName)?.activity ?? '';
       if (activity.toLowerCase().includes('working')) continue;
       const blockers = (ticket.blockedBy ?? []).join(', ');

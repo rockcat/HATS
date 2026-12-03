@@ -18,7 +18,7 @@ function managerFor(tickets: Ticket[]) {
   const board: Board = { tickets: Object.fromEntries(tickets.map(t => [t.id, t])), nextSeq: 1 };
   const humanMessage = vi.fn(() => Promise.resolve());
   const moveTicket   = vi.fn(async () => {});
-  const orchestrator = { listAgents: () => [{ name: 'Rhoda' }], humanMessage } as unknown as TeamOrchestrator;
+  const orchestrator = { listAgents: () => [{ name: 'Rhoda' }], humanMessage, isSleeping: () => false } as unknown as TeamOrchestrator;
   const store = {
     getBoard:    async () => board,
     getTicket:   async (id: string) => board.tickets[id],

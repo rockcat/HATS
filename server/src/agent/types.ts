@@ -100,6 +100,11 @@ export interface AgentConfig {
   maxContextTokens?: number;
   /** If set, agent idles until the next hour when hourly spend exceeds this value (USD). */
   maxCostPerHour?: number;
+  /**
+   * Put to sleep by a person: still on the team, but takes no part until woken.
+   * Anything sent meanwhile waits; teammates are told it is unavailable.
+   */
+  sleeping?: boolean;
   /** What the agent depends on: a missing required tool is reported to it and the dashboard. */
   needs?: import('../../../packages/contracts/src/types.js').AgentNeeds;
   /** Free text added to this agent's system prompt. */

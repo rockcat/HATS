@@ -256,6 +256,21 @@ export class AgentRouter {
       return true;
     }
 
+    // Asleep, an agent stays on the team but takes no part until woken.
+    if (pathname.match(/^\/api\/agents\/[^/]+\/sleep$/) && method === 'PATCH') {
+      const agentName = decodeURIComponent(pathname.slice('/api/agents/'.length, -'/sleep'.length));
+      try {
+        const body = JSON.parse(await readBody(req)) as { asleep?: unknown };
+        if (typeof body.asleep !== 'boolean') throw new Error('asleep must be true or false');
+        const name = resolveAgentName(agentName);
+        await orch.setAgentSleeping(name, body.asleep);
+        sseBroadcast({ type: 'agent_update', agents: this.deps.buildAgentStatuses() });
+        saveCurrentState().catch(() => {});
+        json(res, 200, { ok: true, asleep: body.asleep });
+      } catch (err) { json(res, 400, { error: (err as Error).message }); }
+      return true;
+    }
+
     // Every tool this project's copy can reach, its size, and whether it is
     // sent in every call or found with search_tools.
     if (pathname.match(/^\/api\/agents\/[^/]+\/tools$/) && (method === 'GET' || method === 'PATCH')) {

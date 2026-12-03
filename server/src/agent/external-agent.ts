@@ -49,6 +49,8 @@ export const EXTERNAL_PROVIDER: AIProvider = {
 export class ExternalAgent implements IAgent {
   readonly id: string;
   readonly config: AgentConfig;
+  /** Messages that arrived while asleep, sent on waking. */
+  private heldWhileAsleep: TeamMessage[] = [];
 
   private _state: AgentState = AgentState.Idle;
   private responseHandler: ResponseHandler | null = null;
@@ -77,6 +79,8 @@ export class ExternalAgent implements IAgent {
   // ── Inbox ───────────────────────────────────────────────────────────────────
 
   receive(message: TeamMessage): void {
+    // Asleep, messages wait here and go out on waking.
+    if (this.isSleeping()) { this.heldWhileAsleep.push(message); return; }
     if (this._state === AgentState.Idle || this._state === AgentState.Waiting) {
       this._state = AgentState.Working;
     }
@@ -532,6 +536,13 @@ export class ExternalAgent implements IAgent {
   getHourlyCost(): number { return 0; }
   isCostIdled(): boolean { return false; }
   getCostIdleUntil(): number | null { return null; }
+  isSleeping(): boolean { return this.config.sleeping === true; }
+  setSleeping(sleeping: boolean): void {
+    this.config.sleeping = sleeping || undefined;
+    if (sleeping) return;
+    const held = this.heldWhileAsleep.splice(0);
+    for (const message of held) this.receive(message);
+  }
   clearAllThreads(): void { this.subprocessHistory = []; }
 
   setHistory(history: HistoryEntryLike[]): void {

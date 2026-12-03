@@ -30,6 +30,8 @@ export interface AgentStatus {
   costIdled?: boolean;
   /** When the budget pause ends, in ms since the epoch. */
   costIdleUntil?: number | null;
+  /** Put to sleep: on the team, taking no part until woken. */
+  sleeping?: boolean;
 }
 
 export interface ProjectManagerDeps {

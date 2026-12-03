@@ -84,6 +84,10 @@ export interface IAgent {
   isCostIdled(): boolean;
   /** When a budget pause ends (ms since epoch), or null when not paused. */
   getCostIdleUntil(): number | null;
+  /** Asleep: on the team, but taking no part until woken. Kept in `config.sleeping`. */
+  isSleeping(): boolean;
+  /** Put to sleep, or wake — waking works through anything that waited meanwhile. */
+  setSleeping(sleeping: boolean): void;
   clearAllThreads(): void;
   setHistory(history: HistoryEntryLike[]): void;
   setAllThreadHistories(allThreads: Record<string, HistoryEntryLike[]>): void;

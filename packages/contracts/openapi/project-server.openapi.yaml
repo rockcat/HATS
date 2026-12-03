@@ -530,6 +530,9 @@ components:
             disabledPersonalMcpServers: { type: array, items: { type: string } }
         scheduledActionIds: { type: array, items: { type: string } }
         enabled: { type: boolean }
+        sleeping:
+          type: boolean
+          description: Put to sleep by a person. Still on the team, but takes no part until woken. Absent means awake.
         projectRole: { type: string }
         teamContext: { type: string }
         deployedAt: { type: string, format: date-time }

@@ -588,6 +588,19 @@ paths:
       responses: { '200': { $ref: '#/components/responses/Json' } }
   /api/agents/{name}/limits:
     patch: { tags: [Agents], summary: Set the agent's spending and step limits, operationId: setAgentLimits, parameters: [{ $ref: '#/components/parameters/agent' }], requestBody: { content: { application/json: { schema: { type: object } } } }, responses: { '200': { $ref: '#/components/responses/Json' } } }
+  /api/agents/{name}/sleep:
+    patch:
+      tags: [Agents]
+      summary: Put the agent to sleep, or wake it
+      description: >-
+        Asleep, the agent stays on the team but takes no part. What is sent to it
+        waits, its scheduled actions hold, it is left out of meetings and messages
+        to everyone, and its teammates are told it is unavailable. Waking it works
+        through anything that waited.
+      operationId: setAgentSleeping
+      parameters: [{ $ref: '#/components/parameters/agent' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [asleep], properties: { asleep: { type: boolean } } } } } }
+      responses: { '200': { $ref: '#/components/responses/Json' } }
   /api/agents/{name}/config:
     patch:
       tags: [Agents]

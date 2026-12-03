@@ -23,10 +23,14 @@ export async function startMeeting(
   topic: string,
   agenda?: string,
 ): Promise<string> {
+  // Asleep, an agent takes no part. Without its facilitator the meeting waits:
+  // a scheduled one is tried again until they are awake.
+  const asleep = new Set([...ctx.agents.values()].filter(a => a.isSleeping()).map(a => a.name));
+  if (asleep.has(facilitatorName)) throw new Error(`${facilitatorName} is asleep, so cannot run a meeting`);
   const meetingId = uuidv4();
   // Remove the facilitator from participants and deduplicate — the facilitator
   // already speaks in every phase so including them again doubles their turns.
-  const uniqueParticipants = [...new Set(participants.filter(p => p !== facilitatorName))];
+  const uniqueParticipants = [...new Set(participants.filter(p => p !== facilitatorName && !asleep.has(p)))];
   const meeting: Meeting = {
     id: meetingId,
     topic,
@@ -52,7 +56,7 @@ export async function startMeeting(
 
   const agentsByName = new Map<string, IAgent>();
   for (const agent of ctx.agents.values()) {
-    agentsByName.set(agent.name, agent);
+    if (!asleep.has(agent.name)) agentsByName.set(agent.name, agent); // so none is called on
   }
 
   const room = new MeetingRoom(
