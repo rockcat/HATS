@@ -7,12 +7,17 @@ import { resetPricingCache } from './pricing.js';
 import { initModelCatalogue, openModelCatalogue } from './model-catalogue.js';
 import { toggleMute } from './voice.js';
 import { currentUser, logout } from './auth.js';
+import {
+  mcpSettingFields, envFieldHtml, addSettingHtml, addedSetting, revealFocusedSetting,
+} from './settings-env.js';
 
 export const ENV_META = {
   ANTHROPIC_API_KEY:  { label: 'Anthropic API Key',        group: 'API Keys',     secret: true,  hint: 'sk-ant-…'             },
   OPENAI_API_KEY:     { label: 'OpenAI API Key',            group: 'API Keys',     secret: true,  hint: 'sk-proj-…'            },
   GEMINI_API_KEY:     { label: 'Google Gemini API Key',     group: 'API Keys',     secret: true,  hint: 'AIzaSy…'              },
   BRAVE_API_KEY:      { label: 'Brave Search API Key',      group: 'API Keys',     secret: true,  hint: ''                     },
+  GOOGLE_CLIENT_ID:   { label: 'Google sign-in Client ID',  group: 'API Keys',     secret: false, hint: '….apps.googleusercontent.com' },
+  GOOGLE_CLIENT_SECRET: { label: 'Google sign-in Client Secret', group: 'API Keys', secret: true, hint: 'GOCSPX-…'             },
   ANTHROPIC_MODEL:    { label: 'Anthropic Default Model',   group: 'Models',       secret: false, hint: 'claude-haiku-4-5-20251001' },
   OPENAI_MODEL:       { label: 'OpenAI Default Model',      group: 'Models',       secret: false, hint: 'gpt-4.1-mini'              },
   GEMINI_MODEL:       { label: 'Gemini Default Model',      group: 'Models',       secret: false, hint: 'gemini-2.5-flash'           },
@@ -22,7 +27,7 @@ export const ENV_META = {
   LM_STUDIO_MODEL:    { label: 'LM Studio Default Model',   group: 'Local Models', secret: false, hint: 'model name from LM Studio'  },
 };
 
-export const GROUP_ORDER = ['API Keys', 'Models', 'Local Models', 'Other'];
+export const GROUP_ORDER = ['API Keys', 'Models', 'Local Models', 'MCP servers', 'Other'];
 
 let activeTab = 'general';
 
@@ -70,38 +75,47 @@ export function openSettings() {
   document.getElementById('settings-cancel').hidden = false;
   document.querySelector('.settings-footer').hidden = false;
 
+  const mcpFields = fetch('/api/mcp/catalogue').then(r => r.json())
+    .then(catalogue => mcpSettingFields(catalogue, new Set(Object.keys(ENV_META))))
+    .catch(() => []);
+  // Ask for the running value of every setting shown, not just what is on file.
+  const envEntries = mcpFields.then(fields => {
+    const keys = [...Object.keys(ENV_META), ...fields.map(f => f.key)];
+    return fetch(`/api/env?keys=${encodeURIComponent(keys.join(','))}`).then(r => r.json());
+  });
+
   Promise.all([
-    // Ask for the running value of every setting shown, not just what is on file.
-    fetch(`/api/env?keys=${encodeURIComponent(Object.keys(ENV_META).join(','))}`).then(r => r.json()),
+    envEntries,
     fetch('/api/providers').then(r => r.json()),
     fetch('/api/project/human-name').then(r => r.json()).catch(() => ({ humanName: 'Human' })),
     fetch('/api/debug/logging').then(r => r.json()).catch(() => ({ logPrompts: false })),
+    mcpFields,
   ])
-    .then(([entries, providers, { humanName }, { logPrompts }]) => {
-      if (activeTab === 'general') renderSettingsBody(entries, providers, humanName, logPrompts);
+    .then(([entries, providers, { humanName }, { logPrompts }, fields]) => {
+      if (activeTab === 'general') renderSettingsBody(entries, providers, humanName, logPrompts, fields);
     })
     .catch(() => {
       if (activeTab === 'general') body.innerHTML = '<p class="settings-loading">Failed to load settings.</p>';
     });
 }
 
-export function renderSettingsBody(entries, providers, humanName, logPrompts) {
+export function renderSettingsBody(entries, providers, humanName, logPrompts, mcpFields = []) {
   const body    = document.getElementById('settings-body');
   const grouped = {};
-
-  for (const entry of entries) {
-    const meta  = ENV_META[entry.key];
-    const group = meta ? meta.group : 'Other';
-    if (!grouped[group]) grouped[group] = [];
-    grouped[group].push({ ...entry, meta });
-  }
+  const isAdmin = currentUser?.role === 'admin';
+  const valueOf = new Map(entries.map(e => [e.key, e.value]));
+  const mcpKeys = new Set(mcpFields.map(f => f.key));
+  const field = (key, extra) => ({ key, value: valueOf.get(key) ?? '', ...extra });
+  const add = (group, item) => { (grouped[group] ??= []).push(item); };
 
   for (const [key, meta] of Object.entries(ENV_META)) {
-    const group = meta.group;
-    if (!grouped[group]) grouped[group] = [];
-    if (!grouped[group].some(e => e.key === key)) {
-      grouped[group].push({ key, value: '', isSecret: meta.secret, meta });
-    }
+    add(meta.group, field(key, { label: meta.label, hint: meta.hint, secret: meta.secret }));
+  }
+  for (const f of mcpFields) {
+    add('MCP servers', field(f.key, { hint: f.hint, secret: f.secret, note: f.servers.join(', ') }));
+  }
+  for (const e of entries) {
+    if (!ENV_META[e.key] && !mcpKeys.has(e.key)) add('Other', field(e.key, { secret: e.isSecret }));
   }
 
   let html = `
@@ -125,35 +139,19 @@ export function renderSettingsBody(entries, providers, humanName, logPrompts) {
       </div>
     </div>`;
 
+  if (!isAdmin) {
+    html += `<p class="settings-note">Only an admin can change these settings, or see the keys.</p>`;
+  }
   for (const group of GROUP_ORDER) {
-    const items = grouped[group];
-    if (!items || items.length === 0) continue;
+    const items = grouped[group] ?? [];
+    if (group !== 'Other' && items.length === 0) continue;
+    if (group === 'Other' && items.length === 0 && !isAdmin) continue;
     html += `<div class="settings-section"><div class="settings-section-title">${esc(group)}</div>`;
-    for (const item of items) {
-      const label   = item.meta ? item.meta.label : item.key;
-      const hint    = item.meta?.hint || '';
-      const inputId = `env-field-${item.key}`;
-      if (item.isSecret) {
-        html += `
-          <div class="env-field">
-            <label class="env-label" for="${inputId}">${esc(label)}</label>
-            <div class="env-secret-wrap">
-              <input type="password" id="${inputId}" class="env-input" data-key="${esc(item.key)}"
-                     value="${esc(item.value)}" placeholder="${esc(hint)}" autocomplete="off" spellcheck="false">
-              <button class="env-eye" type="button" data-for="${inputId}" title="Show/hide value">
-                <span class="eye-icon">👁</span>
-              </button>
-            </div>
-          </div>`;
-      } else {
-        html += `
-          <div class="env-field">
-            <label class="env-label" for="${inputId}">${esc(label)}</label>
-            <input type="text" id="${inputId}" class="env-input" data-key="${esc(item.key)}"
-                   value="${esc(item.value)}" placeholder="${esc(hint)}" autocomplete="off" spellcheck="false">
-          </div>`;
-      }
+    if (group === 'MCP servers') {
+      html += `<p class="settings-note">What the shared MCP servers need. Saved values are used the next time a server starts — turn it off and on in MCP Servers — and are kept, encrypted, after a restart.</p>`;
     }
+    for (const item of items) html += envFieldHtml(item, !isAdmin);
+    if (group === 'Other' && isAdmin) html += addSettingHtml();
     html += '</div>';
   }
 
@@ -220,6 +218,7 @@ export function renderSettingsBody(entries, providers, humanName, logPrompts) {
       btn.querySelector('.eye-icon').textContent = inp.type === 'password' ? '👁' : '🙈';
     });
   });
+  revealFocusedSetting(body);
 }
 
 // ── Users tab ─────────────────────────────────────────────────────────────────
@@ -412,9 +411,19 @@ function renderPairAddresses(body, data) {
 }
 
 export function saveSettings() {
-  const inputs = document.getElementById('settings-body').querySelectorAll('.env-input[data-key]');
+  const settingsBody = document.getElementById('settings-body');
+  const inputs = settingsBody.querySelectorAll('.env-input[data-key]:not([disabled])');
   const updates = {};
   inputs.forEach(inp => { updates[inp.dataset.key] = inp.value; });
+  const added = addedSetting(settingsBody.querySelector('#env-new-key')?.value,
+    settingsBody.querySelector('#env-new-value')?.value);
+  if (added?.error) {
+    const m = document.getElementById('settings-msg');
+    m.textContent = added.error;
+    m.className   = 'settings-msg settings-msg--error';
+    return;
+  }
+  Object.assign(updates, added?.update);
 
   const profileInputs  = document.getElementById('settings-body').querySelectorAll('[data-setting]');
   const profileUpdates = {};
@@ -425,7 +434,8 @@ export function saveSettings() {
   saveBtn.disabled = true;
   msg.textContent  = '';
 
-  const envSave = fetch('/api/env', {
+  // Only an admin may change them; for anyone else the fields are read-only.
+  const envSave = Object.keys(updates).length === 0 ? Promise.resolve({ ok: true }) : fetch('/api/env', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(updates),
@@ -458,6 +468,8 @@ export function saveSettings() {
         msg.textContent = res.error;
         msg.className   = 'settings-msg settings-msg--error';
       } else {
+        // An added setting is drawn as a field of its own from now on.
+        if (added) openSettings();
         msg.textContent = 'Saved.';
         msg.className   = 'settings-msg settings-msg--ok';
       }

@@ -1,6 +1,13 @@
 // ── MCP Catalogue (view + editor) ─────────────────────────────────────────────
 
 import { esc } from './utils.js';
+import { focusSettingOnOpen } from './settings-env.js';
+
+/** Open Settings at one setting. nav.js imports this module, so it is loaded when needed. */
+function openSettingFor(key) {
+  focusSettingOnOpen(key);
+  import('./nav.js').then(m => m.showView('settings'));
+}
 
 // ── Shared helpers used by both view and editor ───────────────────────────────
 
@@ -58,9 +65,9 @@ function renderMCPCatalogue(catalogue, googleStatus = { authenticated: false }) 
       // feature rather than an unfinished setup.
       html += `<div class="mcp-google-auth-banner unconfigured">
         <span class="mcp-google-auth-icon">⚙</span>
-        <span>Google sign-in is not set up on this runner. Add
-          <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code>
-          to <code>.env</code> and restart, then this becomes a Connect button.</span>
+        <span>Google sign-in is not set up on this runner. Set
+          <button class="mcp-env-link" data-setting="GOOGLE_CLIENT_ID">GOOGLE_CLIENT_ID</button> and
+          <code>GOOGLE_CLIENT_SECRET</code> in Settings, then this becomes a Connect button.</span>
       </div>`;
     } else {
       html += `<div class="mcp-google-auth-banner">
@@ -83,8 +90,10 @@ function renderMCPCatalogue(catalogue, googleStatus = { authenticated: false }) 
     const cc = CATEGORY_COLOR[cat] || CATEGORY_COLOR.dev;
     html += `<div class="mcp-cat-label" style="color:${cc.text}">${esc(cat)}</div>`;
     for (const entry of entries) {
+      // Each opens Settings at that key, where it is set (and kept, encrypted).
       const envHtml = (entry.envStatus ?? []).map(v =>
-        `<span class="mcp-env-badge ${v.present ? 'present' : 'missing'}" title="${v.present ? 'Set' : 'Not set'}">${esc(v.name)}</span>`
+        `<button type="button" class="mcp-env-badge ${v.present ? 'present' : 'missing'}" data-setting="${esc(v.name)}"
+           title="${v.present ? 'Set' : 'Not set'} — change it in Settings">${esc(v.name)}</button>`
       ).join('');
       const catBadge = `<span class="mcp-cat-badge" style="background:${cc.bg};color:${cc.text}">${esc(cat)}</span>`;
       const linkHtml = entry.url
@@ -107,6 +116,9 @@ function renderMCPCatalogue(catalogue, googleStatus = { authenticated: false }) 
   }
 
   el.innerHTML = html || '<p class="tools-empty">No servers in catalogue</p>';
+  el.querySelectorAll('[data-setting]').forEach(btn => {
+    btn.addEventListener('click', () => openSettingFor(btn.dataset.setting));
+  });
   el.querySelectorAll('.mcp-toggle').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.disabled) return;

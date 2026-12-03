@@ -11,7 +11,7 @@ F:\workspace\
     project-server\    project definitions
     avatars\           GLB and VRM models, backgrounds
     piper_voices\      TTS voice models
-    config\            the MCP catalogue
+    config\            the MCP catalogue, and what Settings saves (settings.env, settings.key)
     data\              model pricing, Google tokens, users
 ```
 
@@ -91,3 +91,31 @@ One directory. `projects/` and `data/` are the irreplaceable parts —
 
 Note that `data/` holds live OAuth tokens and `projects/agent-credentials.json`
 holds mail passwords. Back it up somewhere that fact is acceptable.
+
+`config/settings.key` is the key that `config/settings.env` is encrypted with
+(see below). Back them up together, or the saved secrets cannot be read.
+
+## Settings, and their secrets
+
+What the Settings panel saves goes in `config/settings.env`. That includes
+any API key and every key an MCP server needs, so nothing has to be added to
+`.env` by hand. A saved value takes effect at once (an MCP server gets it the
+next time it starts) and is applied again on every start, over `.env`.
+
+Secret values (names ending `_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD` or
+`_PASS`) are written encrypted, as `enc:v1:…`. The key is:
+
+- `HATS_SECRET_KEY`, if it is set in `.env`: any passphrase. The data
+  directory alone is then not enough to read the secrets. Lose the passphrase
+  and they have to be set again.
+- Otherwise `config/settings.key`, made on first use. That keeps the settings
+  file unreadable on its own, but anyone with the whole data directory has the
+  key too.
+
+A new version of the runner reads what an older one wrote: `v1` names the
+scheme, and the key stays in the data directory or `.env`, never in the
+image. Set `HATS_SECRET_KEY` later and the runner still reads the old values,
+then rewrites them with the new key.
+
+Run from the repository rather than Docker, Settings writes `.env` itself,
+which stays plain: Node reads it as it is.
