@@ -6,6 +6,7 @@
 
 import { state } from './state.js';
 import { chatCommand } from './chat-commands.js';
+import { leadingMention } from './mentions.js';
 import { notify } from './notice.js';
 
 let cliInited = false;
@@ -35,10 +36,26 @@ export function initCLI() {
   // A conversation asks before sending; a command is claimed and run instead.
   document.addEventListener('chat-compose', (e) => {
     const line = chatCommand(e.detail?.text);
-    if (!line) return;
-    e.preventDefault();
-    void runCommand(line);
+    if (line) { e.preventDefault(); void runCommand(line); return; }
+    addressed(e);
   });
+}
+
+/**
+ * A message starting `@Name`: to the agent open here it is sent without the
+ * name; to another agent it goes to them, and Chat follows it there.
+ */
+function addressed(e) {
+  const to = leadingMention(e.detail?.text, (state.agents ?? []).map(a => a.name));
+  if (!to) return;
+  if (to.name === document.getElementById('chat-agent-select')?.value) {
+    if (to.rest) e.detail.text = to.rest;
+    else e.preventDefault();
+    return;
+  }
+  e.preventDefault();
+  if (!to.rest) return;
+  void runCommand(`@${to.name} ${to.rest}`).then(() => appendCLIAgent(to.name));
 }
 
 export function updateChatAgentSelect() {

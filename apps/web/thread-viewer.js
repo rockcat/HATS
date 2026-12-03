@@ -2,7 +2,7 @@
 // Slack-style two-column threaded conversation viewer with compose support
 
 /** The message box's tooltip: the commands it also takes. */
-const COMPOSE_HINT = 'Enter to send. Also takes commands: task Name: what to do · reply Name: answer · resume';
+const COMPOSE_HINT = 'Enter to send. @Name to pick an agent; starting with @Name sends to them. Also takes commands: task Name: what to do · reply Name: answer · resume';
 
 class ConversationThreads extends HTMLElement {
   static get observedAttributes() { return ['agent']; }
@@ -32,6 +32,13 @@ class ConversationThreads extends HTMLElement {
   connectedCallback() {
     this._agentName = this.getAttribute('agent');
     this._bindEvents();
+    // A classic script, so the @ menu (an ES module) is loaded rather than imported.
+    if (!this._mentionsAttached) {
+      this._mentionsAttached = true;
+      import('/modules/mention-menu.js')
+        .then(m => m.attachMentionMenu(this._shadow, () => this._agentNames ?? []))
+        .catch(err => console.warn('[chat] @ menu unavailable:', err?.message ?? err));
+    }
     this._refresh();
     this._startPolling();
   }
@@ -84,6 +91,7 @@ class ConversationThreads extends HTMLElement {
       this._threads = await threadsRes.json();
       if (agentsRes.ok) {
         const agents = await agentsRes.json();
+        this._agentNames = agents.map(a => a.name);
         const found = agents.find(a => a.name === this._agentName);
         this._agentBusy = !!found?.busy;
         this._costPause = found?.costIdled
@@ -283,9 +291,11 @@ class ConversationThreads extends HTMLElement {
   /** Show a message as sent, in #general or the open thread, and send it. */
   _sendTo(panel, msg) {
     // The page may claim it first: `task …`, `reply …` and `resume` are run
-    // as commands, not sent to the agent (see modules/chat-commands.js).
+    // as commands, and `@Other …` goes to that agent (see modules/cli.js).
+    // It may also tidy the text, so read it back.
     const ask = new CustomEvent('chat-compose', { detail: { text: msg }, bubbles: true, composed: true, cancelable: true });
     if (!this.dispatchEvent(ask)) return;
+    msg = ask.detail.text;
     const pending = { role: 'user', content: msg, timestamp: new Date().toISOString(), _pending: true };
     const inThread = panel === 'thread';
     if (inThread) this._pendingThreadMessages = [...this._pendingThreadMessages, pending];
