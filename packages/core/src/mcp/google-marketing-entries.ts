@@ -26,7 +26,7 @@ export const GOOGLE_MARKETING_ENTRIES: MCPCatalogueEntry[] = [
       env: { GOOGLE_APPLICATION_CREDENTIALS: '', GOOGLE_CLOUD_PROJECT: '' },
     },
     envVars: adcEnvVars,
-    notes: 'Requires Python 3.10+ and uv. Enable the Google Analytics Admin API and Data API in your Google Cloud project. '
+    notes: 'Requires Python 3.10+ and uv; in Docker the runner has uv, and it downloads Python itself. Enable the Google Analytics Admin API and Data API in your Google Cloud project. '
       + ADC_HELP.replace('{SCOPES}', 'https://www.googleapis.com/auth/analytics.readonly')
       + ' Read-only as set up here. To let agents create annotations, custom dimensions and key events, '
       + 'add --allow-write to the args and the analytics.edit scope to the sign-in.',
@@ -43,7 +43,7 @@ export const GOOGLE_MARKETING_ENTRIES: MCPCatalogueEntry[] = [
       env: { GOOGLE_APPLICATION_CREDENTIALS: '', GOOGLE_CLOUD_PROJECT: '' },
     },
     envVars: adcEnvVars,
-    notes: 'Requires Python 3.11+ and uv. Enable the Google Ads API in your Google Cloud project. '
+    notes: 'Requires Python 3.11+ and uv; in Docker the runner has uv, and it downloads Python itself. Enable the Google Ads API in your Google Cloud project. '
       + ADC_HELP.replace('{SCOPES}', 'https://www.googleapis.com/auth/adwords')
       + ' To reach client accounts through a manager account, set GOOGLE_ADS_LOGIN_CUSTOMER_ID. '
       + 'It can change accounts: label and asset tools are on by default, though each change is only '

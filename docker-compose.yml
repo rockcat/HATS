@@ -13,6 +13,11 @@ services:
       # is right for a standalone runner; set HATS_DATA to share one with
       # the services rather than keeping two that silently diverge.
       - ${HATS_DATA:-./runtime_data}:/app/runtime_data
+      # What uv downloads for the Python MCP servers: a Python and each
+      # server's packages. A Docker volume, not the folder above: they are
+      # full of symlinks, which a folder shared from Windows or macOS handles
+      # badly. Kept so a rebuilt container does not download them again.
+      - uv:/app/uv
     env_file:
       # Docker injects these directly; no --env-file flag needed in CMD
       - .env
@@ -63,3 +68,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+
+volumes:
+  uv:

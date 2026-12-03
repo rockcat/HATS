@@ -448,7 +448,7 @@
         "placeholder": "Your Google Cloud project ID"
       }
     ],
-    "notes": "Requires Python 3.10+ and uv. Enable the Google Analytics Admin API and Data API in your Google Cloud project. Sign in once with gcloud: gcloud auth application-default login --scopes https://www.googleapis.com/auth/analytics.readonly,https://www.googleapis.com/auth/cloud-platform --client-id-file=YOUR_CLIENT_JSON. Put the path it prints (\"Credentials saved to file\") in GOOGLE_APPLICATION_CREDENTIALS. In Docker that file has to be inside the container, for example in the mounted runtime_data folder. Read-only as set up here. To let agents create annotations, custom dimensions and key events, add --allow-write to the args and the analytics.edit scope to the sign-in.",
+    "notes": "Requires Python 3.10+ and uv; in Docker the runner has uv, and it downloads Python itself. Enable the Google Analytics Admin API and Data API in your Google Cloud project. Sign in once with gcloud: gcloud auth application-default login --scopes https://www.googleapis.com/auth/analytics.readonly,https://www.googleapis.com/auth/cloud-platform --client-id-file=YOUR_CLIENT_JSON. Put the path it prints (\"Credentials saved to file\") in GOOGLE_APPLICATION_CREDENTIALS. In Docker that file has to be inside the container, for example in the mounted runtime_data folder. Read-only as set up here. To let agents create annotations, custom dimensions and key events, add --allow-write to the args and the analytics.edit scope to the sign-in.",
     "url": "https://github.com/googleanalytics/google-analytics-mcp"
   },
   {
@@ -480,7 +480,7 @@
         "placeholder": "Your Google Cloud project ID"
       }
     ],
-    "notes": "Requires Python 3.11+ and uv. Enable the Google Ads API in your Google Cloud project. Sign in once with gcloud: gcloud auth application-default login --scopes https://www.googleapis.com/auth/adwords,https://www.googleapis.com/auth/cloud-platform --client-id-file=YOUR_CLIENT_JSON. Put the path it prints (\"Credentials saved to file\") in GOOGLE_APPLICATION_CREDENTIALS. In Docker that file has to be inside the container, for example in the mounted runtime_data folder. To reach client accounts through a manager account, set GOOGLE_ADS_LOGIN_CUSTOMER_ID. It can change accounts: label and asset tools are on by default, though each change is only checked until it is confirmed. To turn them off, point GOOGLE_ADS_MCP_TOOLS_CONFIG at a tools_config.yaml with labels: false and assets: false.",
+    "notes": "Requires Python 3.11+ and uv; in Docker the runner has uv, and it downloads Python itself. Enable the Google Ads API in your Google Cloud project. Sign in once with gcloud: gcloud auth application-default login --scopes https://www.googleapis.com/auth/adwords,https://www.googleapis.com/auth/cloud-platform --client-id-file=YOUR_CLIENT_JSON. Put the path it prints (\"Credentials saved to file\") in GOOGLE_APPLICATION_CREDENTIALS. In Docker that file has to be inside the container, for example in the mounted runtime_data folder. To reach client accounts through a manager account, set GOOGLE_ADS_LOGIN_CUSTOMER_ID. It can change accounts: label and asset tools are on by default, though each change is only checked until it is confirmed. To turn them off, point GOOGLE_ADS_MCP_TOOLS_CONFIG at a tools_config.yaml with labels: false and assets: false.",
     "url": "https://github.com/googleads/google-ads-mcp"
   },
   {

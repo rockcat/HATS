@@ -75,6 +75,12 @@ COPY --from=builder /build/packages/contracts/openapi ./server/dist/packages/con
 COPY --from=builder /build/apps/web     ./server/dist/apps/web
 COPY package.json ./
 
+# uv, for the catalogue's Python MCP servers (uvx). Only the two binaries go
+# in the image; uv downloads a Python and each server's packages the first
+# time one starts, into /app/uv (a volume in docker-compose.yml), so setups
+# that use no Python server pay nothing beyond these.
+COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /uvx /usr/local/bin/
+
 # runtime_data/ is always mounted — never bake project data into the image.
 # What the repository ships there (the MCP catalogue and model pricing — see
 # .dockerignore; the avatars come with the services) is carried as defaults
@@ -104,7 +110,10 @@ ENV NODE_ENV=production \
     HATS_HEADLESS=1 \
     HATS_SETTINGS_FILE=/app/runtime_data/config/settings.env \
     XDG_STATE_HOME=/app/runtime_data/state \
-    XDG_CACHE_HOME=/app/runtime_data/cache
+    XDG_CACHE_HOME=/app/runtime_data/cache \
+    UV_CACHE_DIR=/app/uv/cache \
+    UV_PYTHON_INSTALL_DIR=/app/uv/python \
+    UV_TOOL_DIR=/app/uv/tools
 
 # The compilation root is the repo (the server imports packages/), so the
 # emitted entry point keeps its server/src/ path inside dist.
