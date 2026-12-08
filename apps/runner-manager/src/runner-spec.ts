@@ -7,6 +7,8 @@
 // folder mounted from the shared one, so nothing is copied. The shared
 // avatars are mounted too, so it can assign them without its own copy.
 
+import { mountBinds, type RunnerMount } from './runner-mounts.js';
+
 /** Where a runner keeps everything, inside its container. */
 const RUNNER_DATA = '/app/runtime_data';
 
@@ -35,6 +37,8 @@ export interface RunnerSpecInput {
   settings: Record<string, string>;
   /** Fixed by the manager: service addresses and the like. They win over settings. */
   overrides: Record<string, string>;
+  /** Read-only extras for this project alone, from config/runner-mounts.json. */
+  mounts?: RunnerMount[];
 }
 
 /** A name Docker accepts for the container, from any project id. */
@@ -81,6 +85,7 @@ export function runnerSpec(input: RunnerSpecInput): Record<string, unknown> {
         `${data}/runners/${project}:${RUNNER_DATA}`,
         `${data}/projects/${project}:${RUNNER_DATA}/projects/${project}`,
         `${data}/avatars:${RUNNER_DATA}/avatars`,
+        ...mountBinds(input.mounts ?? []),
       ],
       RestartPolicy: { Name: 'unless-stopped' },
       ExtraHosts: ['host.docker.internal:host-gateway'],

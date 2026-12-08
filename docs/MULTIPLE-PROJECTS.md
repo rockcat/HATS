@@ -37,6 +37,43 @@ Every runner reports in, including ones written by hand as below, so they
 appear in the list too. Launched runners keep their data under
 `data/runners/<project>`; removing one leaves that folder in place.
 
+### Extra folders for one project
+
+A launched runner sees only its own data. Some MCP servers have to run from
+a checkout on this machine, with credentials kept on it: a local admin server
+that reads a product's database, say. Mount what they need into that
+project's runner alone, in `data/config/runner-mounts.json`:
+
+```json
+{
+  "precis": [
+    { "source": "F:/workspace/publishing-services", "target": "/mnt/publishing-services" },
+    { "source": "precis-admin-node-modules", "target": "/mnt/publishing-services/node_modules" },
+    { "source": "C:/Users/me/.aws", "target": "/root/.aws" }
+  ]
+}
+```
+
+- A source is a folder on the host or a Docker volume's name. Every mount is
+  read-only.
+- The file is read at each launch: Stop and Start the runner for a change to
+  take effect. If the file is wrong, launching says why and the runner is left
+  as it was.
+- A checkout made on Windows or macOS has `node_modules` for that system,
+  which Linux cannot run. Mount a volume over it holding a Linux install, as
+  above. To make or refresh it:
+
+  ```bash
+  docker run --rm -v F:/workspace/publishing-services:/src:ro \
+    -v precis-admin-node-modules:/out node:24-slim \
+    sh -c "cp /src/package.json /src/package-lock.json /tmp/ && cd /tmp && npm ci && cp -a node_modules/. /out/"
+  ```
+
+Then give the server's catalogue entry the mounted folder as its working
+folder (`/mnt/publishing-services`) in that runner's MCP editor. Mounting
+credentials gives that runner's agents what they can read, so mount only what
+the project needs.
+
 ## Rules each runner must follow
 
 | Rule | Why | How |

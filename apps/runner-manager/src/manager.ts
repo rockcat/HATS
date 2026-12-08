@@ -6,6 +6,7 @@ import type { Docker } from './docker.js';
 import { Registry, freePort } from './registry.js';
 import { containerName, parseEnvFile, projectProblem, runnerSpec } from './runner-spec.js';
 import type { RunnerInfo } from './types.js';
+import { MOUNTS_FILE, readRunnerMounts } from './runner-mounts.js';
 
 export interface ManagerOptions {
   docker: Pick<Docker, 'self' | 'runners' | 'create' | 'start' | 'stop' | 'remove'>;
@@ -58,6 +59,9 @@ export class RunnerManager {
   async launch(project: string): Promise<RunnerInfo> {
     const problem = projectProblem(project);
     if (problem) throw new LaunchError(400, problem);
+    // Checked before anything is stopped or removed: a bad file leaves the old runner as it was.
+    const extra = await readRunnerMounts(this.o.dataDir, project);
+    if (extra.problems.length) throw new LaunchError(400, `${MOUNTS_FILE}: ${extra.problems.join('; ')}`);
 
     const runners = await this.runners();
     const existing = runners.find((r) => r.project.toLowerCase() === project.toLowerCase());
@@ -91,6 +95,7 @@ export class RunnerManager {
 
     const id = await this.o.docker.create(containerName(project), runnerSpec({
       project, port, image: this.o.image, hostData, network, settings, overrides: this.o.overrides,
+      mounts: extra.mounts,
     }));
     await this.o.docker.start(id);
     return { project, port, status: 'starting', managed: true };
