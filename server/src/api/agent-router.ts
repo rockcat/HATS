@@ -499,7 +499,12 @@ export class AgentRouter {
       const catalogue = getCatalogue().map(entry => ({
         ...entry,
         enabled: orch.hasMCPServer(entry.id),
-        envStatus: (entry.envVars ?? []).map(v => { const n = typeof v === 'string' ? v : v.name; return { name: n, present: !!process.env[n] }; }),
+        // Set in Settings or .env, or fixed in the entry itself (PRECIS_STAGE=prod).
+        envStatus: (entry.envVars ?? []).map(v => {
+          const n = typeof v === 'string' ? v : v.name;
+          const fixed = entry.config.transport === 'stdio' ? entry.config.env?.[n] : undefined;
+          return { name: n, present: !!process.env[n] || !!fixed };
+        }),
       }));
       json(res, 200, catalogue);
       return true;
