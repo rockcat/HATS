@@ -1,7 +1,7 @@
 // ── Application state ─────────────────────────────────────────────────────────
 // `state` is mutated in place (Object.assign) so all importers see updates.
 
-import { getAvatarOverrides, setAvatarOverride } from './avatars.js';
+import { setAvatarOverride } from './avatars.js';
 import { getVoiceOverrides, setVoiceOverride, setSpeakerOverride } from './voice.js';
 
 export const state = { agents: [], tickets: [], humanName: 'human' };
@@ -11,13 +11,13 @@ export const agentConfigs = new Map(); // name → { hatType, voice, avatar, bac
 
 export function syncAgentConfigs() {
   const voiceOverrides  = getVoiceOverrides();
-  const avatarOverrides = getAvatarOverrides();
   for (const agent of state.agents) {
-    const avatar     = agent.avatar      ?? avatarOverrides[agent.name] ?? null;
+    const avatar     = agent.avatar      ?? null;
     const voice      = agent.voice       ?? voiceOverrides[agent.name]  ?? null;
     const background = agent.background  ?? null;
     agentConfigs.set(agent.name, { hatType: agent.hatType, voice, avatar, background });
-    if (agent.avatar)      setAvatarOverride(agent.name, agent.avatar);
+    // The runner's choice wins, a cleared one included: a copy kept here would outlive it.
+    setAvatarOverride(agent.name, agent.avatar || null);
     if (agent.voice)       setVoiceOverride(agent.name, agent.voice);
     if (agent.speakerName) setSpeakerOverride(agent.name, agent.speakerName);
   }

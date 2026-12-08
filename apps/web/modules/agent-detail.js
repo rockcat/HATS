@@ -12,6 +12,7 @@ import { bindAgentAgenda } from './agent-agenda.js';
 import { bindAgentPrompt, initAgentPrompt, saveAgentPrompt } from './agent-prompt.js';
 import { bindAgentLimits, saveAgentLimits } from './agent-limits.js';
 import { bindAgentModel, initAgentModel, saveAgentModel } from './agent-model.js';
+import { bindAgentAvatar, initAgentAvatar, saveAgentAvatar } from './agent-avatar.js';
 import { bindAgentTools, initAgentTools, saveAgentTools } from './agent-tools.js';
 import { initAgentTransfer, resetAgentTransfer } from './agent-transfer.js';
 import { initAgentSleep, showSleepState } from './agent-sleep.js';
@@ -418,6 +419,7 @@ export function initAgentDetail() {
   initAgentSleep(() => activeDetailAgent);
   initAgentPrompt();
   initAgentModel();
+  initAgentAvatar();
   initAgentTools();
   initAgentTransfer(() => activeDetailAgent);
 
@@ -434,6 +436,7 @@ export function initAgentDetail() {
       }));
       tasks.push(saveAgentPrompt(activeDetailAgent));
       tasks.push(saveAgentModel(activeDetailAgent));
+      tasks.push(saveAgentAvatar(activeDetailAgent));
       tasks.push(saveAgentLimits(activeDetailAgent));
       tasks.push(saveAgentTools(activeDetailAgent));
       const mcpLine = document.getElementById('agent-config-mcp-line');
@@ -474,6 +477,7 @@ export function openAgentDetail(name, chatOnly = false) {
   bindAgentAgenda(name);
   bindAgentPrompt(name, agent);
   bindAgentModel(agent);
+  bindAgentAvatar(agent);
   bindAgentLimits(agent);
   bindAgentTools(name);
   resetAgentTransfer();
