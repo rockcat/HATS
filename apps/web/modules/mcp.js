@@ -2,6 +2,7 @@
 
 import { esc } from './utils.js';
 import { focusSettingOnOpen } from './settings-env.js';
+import { formatEnvLines, parseEnvLines } from './mcp-entry-env.js';
 
 /** Open Settings at one setting. nav.js imports this module, so it is loaded when needed. */
 function openSettingFor(key) {
@@ -304,8 +305,10 @@ function selectEditorEntry(id, entries) {
   if (transport === 'stdio') {
     document.getElementById('mcp-ef-command').value = entry.config.command || '';
     document.getElementById('mcp-ef-args').value    = (entry.config.args || []).join('\n');
+    document.getElementById('mcp-ef-cwd').value     = entry.config.cwd || '';
     const nonFeatureVars = (entry.envVars || []).filter(v => (typeof v === 'string' || v.type !== 'features'));
-    document.getElementById('mcp-ef-envvars').value = nonFeatureVars.map(v => typeof v === 'string' ? v : v.name).join('\n');
+    document.getElementById('mcp-ef-envvars').value = formatEnvLines(
+      nonFeatureVars.map(v => typeof v === 'string' ? v : v.name), entry.config.env ?? {});
   } else {
     document.getElementById('mcp-ef-url-endpoint').value = entry.config.url || '';
     const headers = entry.config.headers ?? {};
@@ -379,8 +382,11 @@ function toggleTransportFields(transport) {
 
 function buildEntryFromForm() {
   const transport    = document.getElementById('mcp-ef-transport').value;
-  const envVarNames  = document.getElementById('mcp-ef-envvars').value
-    .split('\n').map(s => s.trim()).filter(Boolean);
+  const parsedEnv    = parseEnvLines(document.getElementById('mcp-ef-envvars').value,
+    _mcpEditorCurrentEntry?.config?.env ?? {});
+  if (parsedEnv.problems.length) throw new Error(parsedEnv.problems.join('. '));
+  const envVarNames  = parsedEnv.names;
+  const cwd          = document.getElementById('mcp-ef-cwd').value.trim();
 
   const featureEnvValues = _mcpEditorFeatureGetter();
   const featureVarNames  = Object.keys(featureEnvValues);
@@ -391,9 +397,10 @@ function buildEntryFromForm() {
         command: document.getElementById('mcp-ef-command').value.trim(),
         args: document.getElementById('mcp-ef-args').value
           .split('\n').map(s => s.trim()).filter(Boolean),
+        ...(cwd ? { cwd } : {}),
         ...((envVarNames.length > 0 || featureVarNames.length > 0)
           ? { env: {
-                ...Object.fromEntries(envVarNames.map(k => [k, ''])),
+                ...parsedEnv.env,
                 ...Object.fromEntries(featureVarNames.map(k => [k, featureEnvValues[k]])),
               } }
           : {}),
@@ -447,7 +454,7 @@ export function initMCPEditor() {
     document.getElementById('mcp-editor-fields').hidden      = false;
     document.getElementById('mcp-ef-error').textContent      = '';
     ['mcp-ef-id','mcp-ef-name','mcp-ef-description','mcp-ef-notes','mcp-ef-docs-url',
-     'mcp-ef-command','mcp-ef-args','mcp-ef-envvars','mcp-ef-url-endpoint','mcp-ef-headers'].forEach(id => {
+     'mcp-ef-command','mcp-ef-args','mcp-ef-cwd','mcp-ef-envvars','mcp-ef-url-endpoint','mcp-ef-headers'].forEach(id => {
       document.getElementById(id).value = '';
     });
     document.getElementById('mcp-ef-id').readOnly           = false;
@@ -471,7 +478,8 @@ export function initMCPEditor() {
   document.getElementById('mcp-ef-save-btn').addEventListener('click', async () => {
     const errEl = document.getElementById('mcp-ef-error');
     errEl.textContent = '';
-    const entry = buildEntryFromForm();
+    let entry;
+    try { entry = buildEntryFromForm(); } catch (err) { errEl.textContent = err.message; return; }
     if (!entry.id)   { errEl.textContent = 'ID is required.'; return; }
     if (!entry.name) { errEl.textContent = 'Name is required.'; return; }
 

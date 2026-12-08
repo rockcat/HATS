@@ -119,6 +119,7 @@ export function resolveConfig(config: MCPServerConfig, projectDir?: string | nul
     ...config,
     command: platformCommand(config.command),
     args: config.args?.map(a => expandPlaceholders(expandTilde(a))),
+    ...(config.cwd && { cwd: expandPlaceholders(expandTilde(config.cwd)) }),
     ...(Object.keys(resolved).length > 0 ? { env: resolved } : {}),
   };
 

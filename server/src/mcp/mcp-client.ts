@@ -65,7 +65,10 @@ export class MCPClient {
       const missing = missingScript(config.args ?? []);
       if (missing) throw new Error(`${missing} is not installed in this environment — skipped`);
       const args = interpolateArgs(config.args ?? [], { ...process.env, ...config.env });
-      transport = new StdioClientTransport({ command: config.command, args, env: config.env });
+      transport = new StdioClientTransport({
+        command: config.command, args, env: config.env,
+        ...(config.cwd && { cwd: config.cwd }),
+      });
     } else if (config.transport === 'http') {
       const headers = config.headers
         ? interpolateHeaders(config.headers, process.env as Record<string, string>)

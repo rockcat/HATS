@@ -10,6 +10,13 @@ export interface MCPServerConfigStdio {
   command: string;       // e.g. 'npx'
   args?: string[];       // e.g. ['-y', '@modelcontextprotocol/server-filesystem', '/tmp']
   env?: Record<string, string>;
+  /**
+   * Where the command starts, as the runner sees it. For a server run from its
+   * own checkout (node --import tsx src/server.ts), which only resolves there.
+   * In Docker that is a folder mounted into the runner. Placeholders such as
+   * {HOME} are expanded.
+   */
+  cwd?: string;
 }
 
 export interface MCPServerConfigSSE {

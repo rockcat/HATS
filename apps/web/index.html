@@ -725,8 +725,12 @@
                 <textarea id="mcp-ef-args" class="mcp-ef-input mcp-ef-textarea mcp-ef-mono" rows="3" placeholder="-y&#10;@modelcontextprotocol/server-name" spellcheck="false"></textarea>
               </div>
               <div class="mcp-ef-group">
-                <label class="mcp-ef-label">Env vars <span class="mcp-ef-hint">(one name per line)</span></label>
-                <textarea id="mcp-ef-envvars" class="mcp-ef-input mcp-ef-textarea mcp-ef-mono" rows="2" placeholder="MY_API_KEY" spellcheck="false"></textarea>
+                <label class="mcp-ef-label">Working folder <span class="mcp-ef-hint">(optional; where the command starts, as the runner sees it)</span></label>
+                <input type="text" id="mcp-ef-cwd" class="mcp-ef-input mcp-ef-mono" placeholder="/mnt/my-server" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="mcp-ef-group">
+                <label class="mcp-ef-label">Env vars <span class="mcp-ef-hint">(one per line: NAME, or NAME=value for a fixed value; set keys in Settings)</span></label>
+                <textarea id="mcp-ef-envvars" class="mcp-ef-input mcp-ef-textarea mcp-ef-mono" rows="2" placeholder="MY_API_KEY&#10;MY_STAGE=prod" spellcheck="false"></textarea>
               </div>
             </div>
             <div id="mcp-ef-url-fields" hidden>
