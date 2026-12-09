@@ -4,10 +4,10 @@
 // quotes, and \r\n line ends. No imports and no DOM, so it is directly testable.
 
 /**
- * Rows of fields, at most `maxRows` of them.
+ * Rows of fields, at most `maxRows` of them. Pass a tab as the delimiter for TSV.
  * @returns {{ rows: string[][], total: number }} total counts every row, shown or not
  */
-export function parseCsv(text, maxRows = Infinity) {
+export function parseCsv(text, maxRows = Infinity, delimiter = ',') {
   const rows = [];
   let row = [];
   let field = '';
@@ -29,7 +29,7 @@ export function parseCsv(text, maxRows = Infinity) {
       else if (c === '"') quoted = false;
       else field += c;
     } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === delimiter) { row.push(field); field = ''; }
     else if (c === '\n') endRow();
     else if (c !== '\r') field += c;
   }

@@ -20,3 +20,9 @@ describe('reading CSV', () => {
     expect(parseCsv('h\n1\n2\n3', 2)).toEqual({ rows: [['h'], ['1']], total: 4 });
   });
 });
+
+describe('reading TSV', () => {
+  it('splits on tabs, leaving commas in fields', () => {
+    expect(parseCsv('a\tb\n1,5\t2\n', Infinity, '\t').rows).toEqual([['a', 'b'], ['1,5', '2']]);
+  });
+});
