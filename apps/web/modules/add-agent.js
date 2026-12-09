@@ -3,8 +3,7 @@
 import { esc, fmtLastRun } from './utils.js';
 import { hat } from './hat.js';
 import { populateHatGroup, getSelectedHats } from './hat.js';
-import { getVoices } from './voice.js';
-import { ensureAudioCtx } from './voice.js';
+import { getVoices, speakerNames, playVoicePreview } from './voice.js';
 import { getAvatars } from './avatars.js';
 import { getSpecValue, setSpecValue } from './specialisations.js';
 import { loadProviders, refreshProviderModels, populateProviderSelect, populateModelSelect } from './providers.js';
@@ -68,9 +67,7 @@ export function initAddAgent({ fetchGlobalAgentsOverride } = {}) {
       const voice = voices.find(v => v.name === voiceName);
       speakerSel.innerHTML = '<option value="">(default)</option>';
       if (voice?.speakers?.length) {
-        const speakerNames = voice.speakers.map(s => typeof s === 'string' ? s : s.name)
-          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-        for (const sName of speakerNames) {
+        for (const sName of speakerNames(voice)) {
           const opt = document.createElement('option');
           opt.value = sName; opt.textContent = sName; speakerSel.appendChild(opt);
         }
@@ -86,19 +83,7 @@ export function initAddAgent({ fetchGlobalAgentsOverride } = {}) {
     const speakerName = document.getElementById('add-agent-speaker').value || undefined;
     const btn = document.getElementById('add-agent-preview-voice');
     btn.disabled = true; btn.textContent = '…';
-    try {
-      const res = await fetch('/api/speech/preview', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ voice: voiceName, speakerName }),
-      });
-      if (res.ok) {
-        const buf = await res.arrayBuffer();
-        const ctx = ensureAudioCtx();
-        const audio = await ctx.decodeAudioData(buf);
-        const src = ctx.createBufferSource();
-        src.buffer = audio; src.connect(ctx.destination); src.start();
-      }
-    } catch { /* ignore */ }
+    await playVoicePreview(voiceName, speakerName);
     btn.innerHTML = '<img src="assets/play.svg" class="svg-icon" alt="Play">'; btn.disabled = false;
   });
 
@@ -355,9 +340,7 @@ export async function openLibraryEdit(agent) {
     const voice    = voices.find(v => v.name === currentVoice);
     speakerSel.innerHTML = '<option value="">(default)</option>';
     if (voice?.speakers?.length) {
-      const speakerNames = voice.speakers.map(s => typeof s === 'string' ? s : s.name)
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-      for (const sName of speakerNames) {
+      for (const sName of speakerNames(voice)) {
         const opt = document.createElement('option');
         opt.value = sName; opt.textContent = sName; speakerSel.appendChild(opt);
       }

@@ -47,6 +47,12 @@ export function findVoiceForAgent(agentName, voices) {
   return voices[0].name;
 }
 
+/** A voice's speaker names, sorted as people expect ("2" before "10"). */
+export function speakerNames(voice) {
+  return (voice?.speakers ?? []).map(s => typeof s === 'string' ? s : s.name)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+}
+
 // ── AudioContext (shared) ─────────────────────────────────────────────────────
 
 let audioCtx = null;
@@ -56,6 +62,21 @@ export function ensureAudioCtx() {
   if (!audioCtx) audioCtx = new AudioContext();
   if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
+}
+
+/** Play a short sample of a voice (and speaker). Quietly does nothing if speech is unavailable. */
+export async function playVoicePreview(voiceName, speakerName) {
+  const ctx = ensureAudioCtx();
+  try {
+    const res = await fetch('/api/speech/preview', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ voice: voiceName || undefined, speakerName: speakerName || undefined }),
+    });
+    if (!res.ok) return;
+    const audio = await ctx.decodeAudioData(await res.arrayBuffer());
+    const src = ctx.createBufferSource();
+    src.buffer = audio; src.connect(ctx.destination); src.start();
+  } catch { /* ignore */ }
 }
 
 // ── Speech / TTS ──────────────────────────────────────────────────────────────

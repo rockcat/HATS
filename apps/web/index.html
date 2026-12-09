@@ -450,6 +450,14 @@
           <label class="agent-config-label" for="agent-config-avatar">Avatar</label>
           <select id="agent-config-avatar" class="agent-config-select"></select>
         </div>
+        <div class="agent-config-line" title="How this agent sounds. Press play to hear it; saved with Apply.">
+          <label class="agent-config-label" for="agent-config-voice">Voice</label>
+          <div class="agent-config-voice">
+            <select id="agent-config-voice" class="agent-config-select"></select>
+            <select id="agent-config-speaker" class="agent-config-select" aria-label="Speaker" hidden></select>
+            <button id="agent-config-preview-voice" type="button" class="modal-btn secondary" title="Hear this voice"><img src="assets/play.svg" class="svg-icon" alt="Play"></button>
+          </div>
+        </div>
         <div class="agent-config-line agent-config-mcp-line" id="agent-config-mcp-line" hidden>
           <label class="agent-config-label">Shared MCPs</label>
           <div id="agent-config-mcp-list" class="agent-config-mcp-list"></div>

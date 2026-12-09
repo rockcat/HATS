@@ -1862,6 +1862,8 @@ header h1 {
   cursor: pointer;
 }
 .agent-config-select:focus { outline: none; border-color: var(--hat-blue); }
+.agent-config-voice { flex: 1; min-width: 0; display: flex; gap: 4px; align-items: center; }
+.agent-config-voice .modal-btn { flex: none; padding: 2px 6px; }
 
 .agent-config-hat-select      { flex: 1; }
 .agent-config-avatar-select   { flex: 1; }
