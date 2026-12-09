@@ -9,6 +9,7 @@ import { applicable, lockedKeys, readSettings, saveSettings } from '../settings-
 import { listFilesRecursive } from './api-utils.js';
 import { openFolder, inContainer } from './open-folder.js';
 import { zipProjectFiles } from './project-files-zip.js';
+import { extOf, mimeFor, isInline, byteRange } from './project-file-types.js';
 import { projectLocked } from '../project/project-lock.js';
 import { log } from '../../../packages/core/src/logger.js';
 
@@ -353,22 +354,19 @@ export class ProjectManager {
       const abs = path.join(dir, rel);
       if (!abs.startsWith(dir + path.sep) && abs !== dir) { json(res, 403, { error: 'Forbidden' }); return true; }
       try {
-        const data = await readFile(abs);
-        const ext  = path.extname(abs).toLowerCase().slice(1);
-        const mimeMap: Record<string, string> = {
-          pdf: 'application/pdf', txt: 'text/plain', md: 'text/plain',
-          png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
-          webp: 'image/webp', svg: 'image/svg+xml',
-          json: 'application/json', csv: 'text/csv',
-        };
-        const mime   = mimeMap[ext] ?? 'application/octet-stream';
-        const inline = ['pdf', 'txt', 'md', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext);
-        res.writeHead(200, {
-          'Content-Type': mime,
-          'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${path.basename(abs)}"`,
-          'Content-Length': data.length,
+        const data  = await readFile(abs);
+        const ext   = extOf(abs);
+        const range = byteRange(req.headers.range, data.length);
+        const body  = range ? data.subarray(range[0], range[1] + 1) : data;
+        res.writeHead(range ? 206 : 200, {
+          'Content-Type': mimeFor(ext),
+          'Content-Disposition': `${isInline(ext) ? 'inline' : 'attachment'}; filename="${path.basename(abs)}"`,
+          'Content-Length': body.length,
+          'Accept-Ranges': 'bytes',
+          'X-Content-Type-Options': 'nosniff',
+          ...(range && { 'Content-Range': `bytes ${range[0]}-${range[1]}/${data.length}` }),
         });
-        res.end(data);
+        res.end(body);
       } catch {
         json(res, 404, { error: 'File not found' });
       }

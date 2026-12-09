@@ -467,8 +467,11 @@ paths:
       tags: [Project]
       summary: Download one file
       operationId: getFile
-      parameters: [{ name: path, in: query, required: true, description: Relative to the project folder, schema: { type: string, examples: [outputs/report.md] } }]
-      responses: { '200': { description: The file }, '400': { $ref: '#/components/responses/BadRequest' }, '404': { $ref: '#/components/responses/NotFound' } }
+      description: Honours a single `Range` header, so audio and video can seek.
+      parameters:
+        - { name: path, in: query, required: true, description: Relative to the project folder, schema: { type: string, examples: [outputs/report.md] } }
+        - { name: Range, in: header, required: false, description: One byte range, e.g. `bytes=0-1023`, schema: { type: string } }
+      responses: { '200': { description: The file }, '206': { description: The part of the file the Range asked for }, '400': { $ref: '#/components/responses/BadRequest' }, '404': { $ref: '#/components/responses/NotFound' } }
   /api/project/files.zip:
     get: { tags: [Project], summary: Every file, zipped, operationId: filesZip, responses: { '200': { description: A zip, content: { application/zip: {} } } } }
   /api/project/upload:
