@@ -7,6 +7,8 @@
 //
 // Without one, project.js switches projects inside this runner, as before.
 
+import { browserUrl } from './services.js';
+
 const POLL_MS  = 2_000;
 const START_MS = 120_000;
 
@@ -17,7 +19,7 @@ export async function hasRunnerManager() {
 
 /** Where a runner's dashboard is, from this page's point of view. */
 function runnerUrl(runner) {
-  return runner.url ?? `${location.protocol}//${location.hostname}:${runner.port}`;
+  return (runner.url && browserUrl(runner.url)) || `${location.protocol}//${location.hostname}:${runner.port}`;
 }
 
 const STATUS_LABEL = {

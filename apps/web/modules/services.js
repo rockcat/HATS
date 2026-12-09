@@ -6,14 +6,25 @@
 const POLL_MS = 15_000;
 
 /**
+ * Whether a host name only means something inside Docker or on the runner's
+ * own machine: host.docker.internal, localhost, or a bare name with no dot
+ * such as agent-library (a container on the Docker network).
+ */
+export function isInternalHost(hostname) {
+  if (hostname === 'host.docker.internal' || hostname === 'localhost') return true;
+  return !hostname.includes('.') && !hostname.includes(':') && !hostname.startsWith('[');
+}
+
+/**
  * A service URL the browser can use. Inside Docker the runner reaches the
- * host as host.docker.internal, which the browser may not resolve — the
- * dashboard's own host is the same machine.
+ * services by names the browser cannot resolve. The services publish the same
+ * port on the machine the dashboard came from, so the page's own host name,
+ * with the service's port, reaches them.
  */
 export function browserUrl(url, here = window.location) {
   try {
     const u = new URL(url);
-    if (u.hostname === 'host.docker.internal') u.hostname = here.hostname;
+    if (isInternalHost(u.hostname)) u.hostname = here.hostname;
     return u.toString();
   } catch {
     return null;
