@@ -14,7 +14,7 @@ export { interpolateHeaders } from '../../../packages/core/src/mcp/config.js';
 
 import { interpolate, interpolateArgs, interpolateHeaders } from '../../../packages/core/src/mcp/config.js';
 import type { MCPServerConfig } from '../../../packages/core/src/mcp/config.js';
-import { contentToText, type ImageSaver, type McpContentBlock } from './tool-images.js';
+import { contentToText, type OutputSaver, type McpContentBlock } from './tool-images.js';
 
 export interface MCPServerDef {
   name: string;          // short identifier, used for tool namespacing
@@ -98,11 +98,11 @@ export class MCPClient {
     return this.tools;
   }
 
-  /** Call a tool by its namespaced name. Returns result as string; images go through `saveImage`. */
-  async callTool(namespacedName: string, args: Record<string, unknown>, saveImage?: ImageSaver): Promise<string> {
+  /** Call a tool by its namespaced name. Returns result as string; images and charts go through `saveOutput`. */
+  async callTool(namespacedName: string, args: Record<string, unknown>, saveOutput?: OutputSaver): Promise<string> {
     const raw = await this.callToolRaw(namespacedName, args);
     const content = (raw.content as McpContentBlock[]) ?? [];
-    return (await contentToText(content, saveImage)) || JSON.stringify(content);
+    return (await contentToText(content, saveOutput)) || JSON.stringify(content);
   }
 
   /** Call a tool and return the full MCP result object (content + isError). */
