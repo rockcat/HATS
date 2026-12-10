@@ -56,6 +56,8 @@ export interface AgendaEntry {
   createdAt: string;
   type?: ScheduledActionType;
   mcpToolCall?: McpToolCallSpec;
+  /** For type 'ticket': the long-running ticket to work on. */
+  ticketId?: string;
   /** The prompt the agent answers this with; its own setting when absent. */
   promptMode?: PromptMode;
   /** The global scheduled action this entry was assigned from, if any. */
@@ -116,6 +118,7 @@ export class AgendaStore {
     delaySeconds?: number;
     type?: ScheduledActionType;
     mcpToolCall?: McpToolCallSpec;
+    ticketId?: string;
     promptMode?: PromptMode;
     actionId?: string;
   }): Promise<AgendaEntry> {
@@ -133,6 +136,7 @@ export class AgendaStore {
         enabled:         true,
         type:            data.type,
         mcpToolCall:     data.mcpToolCall,
+        ticketId:        data.ticketId,
         promptMode:      data.promptMode,
         ...(data.actionId && { actionId: data.actionId }),
       });
@@ -152,6 +156,7 @@ export class AgendaStore {
       createdAt:       new Date().toISOString(),
       ...(data.type        && { type: data.type }),
       ...(data.mcpToolCall && { mcpToolCall: data.mcpToolCall }),
+      ...(data.ticketId    && { ticketId: data.ticketId }),
       ...(data.promptMode  && { promptMode: data.promptMode }),
       ...(data.actionId    && { actionId: data.actionId }),
     };

@@ -164,6 +164,27 @@ export function handleOrchestratorEvent(ev: StoredEvent, ctx: OrchestratorEventC
       }
       break;
     }
+    case 'schedule_problem': {
+      // A scheduled task that cannot run: put it in front of the human as a
+      // request, the place they already look for what needs them.
+      const agent    = ev['agent']    as string | undefined;
+      const label    = ev['label']    as string | undefined;
+      const ticketId = ev['ticketId'] as string | undefined;
+      const problem  = ev['message']  as string | undefined;
+      if (!agent) break;
+      const message = `${agent}'s scheduled task "${label ?? ''}" cannot run: ${problem ?? 'unknown problem'}. `
+        + (ticketId ? `Make ${ticketId} long-running again, or change the schedule to another ticket.` : 'Change the schedule.');
+      const request: HumanRequest = {
+        id: `req-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        agentName: agent, message, urgency: 'high', kind: 'schedule_problem',
+        ...(ticketId && { relatedTicketId: ticketId }),
+        status: 'pending', createdAt: new Date().toISOString(),
+      };
+      ctx.humanRequestStore.add(request).catch(() => {});
+      ctx.sseBroadcast({ type: 'requests_update', requests: ctx.humanRequestStore.list() });
+      ctx.sseBroadcast({ type: 'cli_output', kind: 'system', from: agent, content: message });
+      break;
+    }
     case 'email_approval_requested': {
       const from  = ev['from']  as string | undefined;
       const email = ev['email'] as string | undefined;

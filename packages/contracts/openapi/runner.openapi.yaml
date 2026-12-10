@@ -946,12 +946,38 @@ paths:
                 description: { type: string }
                 intervalMinutes: { type: number }
                 cron: { type: string }
-                type: { type: string }
+                type:
+                  type: string
+                  enum: [prompt, mcp_tool_call, ticket]
+                  description: "ticket: the agent works on one ticket each time it fires"
                 mcpToolCall: { type: object }
+                ticketId:
+                  type: string
+                  description: For type ticket. Must be a long-running ticket on this project's board, or the request is refused.
+                promptMode: { type: [string, 'null'], enum: [full, condensed, null] }
       responses: { '201': { $ref: '#/components/responses/Json' }, '400': { $ref: '#/components/responses/BadRequest' } }
   /api/scheduled-actions/{id}:
     parameters: [{ $ref: '#/components/parameters/id' }]
-    patch: { tags: [Schedules], summary: Change a scheduled action, operationId: updateScheduledAction, requestBody: { content: { application/json: { schema: { type: object } } } }, responses: { '200': { $ref: '#/components/responses/Json' } } }
+    patch:
+      tags: [Schedules]
+      summary: Change a scheduled action
+      description: Takes the same fields as adding one, all optional. A ticket action can only point at a long-running ticket.
+      operationId: updateScheduledAction
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label: { type: string }
+                description: { type: string }
+                intervalMinutes: { type: [number, 'null'] }
+                cron: { type: [string, 'null'] }
+                type: { type: string, enum: [prompt, mcp_tool_call, ticket] }
+                mcpToolCall: { type: object }
+                ticketId: { type: string }
+                promptMode: { type: [string, 'null'], enum: [full, condensed, null] }
+      responses: { '200': { $ref: '#/components/responses/Json' }, '400': { $ref: '#/components/responses/BadRequest' }, '404': { $ref: '#/components/responses/NotFound' } }
     delete: { tags: [Schedules], summary: Remove a scheduled action, operationId: deleteScheduledAction, responses: { '200': { $ref: '#/components/responses/Ok' } } }
   /api/scheduled-actions/{id}/run:
     post: { tags: [Schedules], summary: Run a scheduled action now, operationId: runScheduledAction, parameters: [{ $ref: '#/components/parameters/id' }], responses: { '200': { $ref: '#/components/responses/Json' } } }

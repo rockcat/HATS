@@ -45,6 +45,11 @@ export interface HumanRequest {
    * something, so clearing a request without telling it strands it.
    */
   status: 'pending' | 'answered' | 'dismissed';
+  /**
+   * 'schedule_problem': raised by the runner about one of the agent's
+   * scheduled tasks, not asked by the agent, so the agent is not waiting on it.
+   */
+  kind?: 'schedule_problem';
   response?: string;
   createdAt: string;
   answeredAt?: string;

@@ -71,6 +71,7 @@ export async function applyAssignment(agenda: AgendaStore, agentName: string, pl
       cron: action.cron,
       type: action.type,
       mcpToolCall: action.mcpToolCall,
+      ticketId: action.ticketId,
       promptMode: action.promptMode,
       actionId: action.id,
     });
@@ -92,6 +93,7 @@ export async function propagateEdit(agenda: AgendaStore, before: ScheduledAction
       cron: after.cron ?? '',
       type: after.type,
       mcpToolCall: after.mcpToolCall,
+      ticketId: after.ticketId,
       promptMode: after.promptMode,
       actionId: after.id,
     });

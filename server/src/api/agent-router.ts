@@ -29,6 +29,7 @@ import { projectCopy, hasCopyOf, assignScheduledActions } from './project-agents
 import { parseLimits } from './agent-limits.js';
 import { toolRows, selectorsFor } from '../tools/tool-listing.js';
 import { Task } from '../orchestrator/types.js';
+import { ticketScheduleProblem } from '../mcp/kanban/briefing.js';
 
 function labelForThread(key: string, tasks: Task[]): string {
   if (key === 'general') return 'general';
@@ -107,6 +108,12 @@ export class AgentRouter {
   teamChanged(): void {
     this.deps.sseBroadcast({ type: 'agent_update', agents: this.deps.buildAgentStatuses() });
     this.deps.saveCurrentState().catch(() => {});
+  }
+
+  /** Why a ticket cannot be scheduled, or null: only long-running tickets on this board can. */
+  private async ticketProblem(ticketId: string | undefined): Promise<string | null> {
+    const ticket = ticketId ? await this.deps.getOrchestrator().findTicket(ticketId) : undefined;
+    return ticketScheduleProblem(ticketId, ticket);
   }
 
   private async returnTicketsToBacklog(name: string): Promise<void> {
@@ -623,6 +630,13 @@ export class AgentRouter {
       const { note } = (body ? JSON.parse(body) : {}) as { note?: string };
       await humanRequestStore.dismiss(reqId, note);
 
+      // A notice about a schedule: the agent asked nothing and waits on nothing.
+      if (request.kind === 'schedule_problem') {
+        sseBroadcast({ type: 'requests_update', requests: this.deps.buildRequestsList() });
+        json(res, 200, { ok: true });
+        return true;
+      }
+
       const reason = note?.trim()
         ? `The human will not be answering. They said: ${note.trim()}`
         : 'The human will not be answering this one.';
@@ -649,10 +663,16 @@ export class AgentRouter {
       const { response } = JSON.parse(body) as { response?: string };
       if (!response?.trim()) { json(res, 400, { error: 'Response is required' }); return true; }
       await humanRequestStore.respond(reqId, response.trim());
-      const replyContent = `You asked: "${request.message}"\n\nHuman's answer: ${response.trim()}\n\nNow continue your work based on this answer.`;
-      await orch.humanReply(request.agentName, replyContent);
-      const ticketId = request.relatedTicketId ?? agentTicketMap.get(orch.agentIdForName(request.agentName) ?? request.agentName);
-      if (ticketId) this.deps.updateKanbanColumn(ticketId, 'in_progress').catch(() => {});
+      if (request.kind === 'schedule_problem') {
+        // Passed on as instructions; the ticket stays where it is.
+        await orch.humanReply(request.agentName,
+          `About a problem with one of your scheduled tasks — ${request.message}\n\nThe human says: ${response.trim()}`);
+      } else {
+        const replyContent = `You asked: "${request.message}"\n\nHuman's answer: ${response.trim()}\n\nNow continue your work based on this answer.`;
+        await orch.humanReply(request.agentName, replyContent);
+        const ticketId = request.relatedTicketId ?? agentTicketMap.get(orch.agentIdForName(request.agentName) ?? request.agentName);
+        if (ticketId) this.deps.updateKanbanColumn(ticketId, 'in_progress').catch(() => {});
+      }
       sseBroadcast({ type: 'requests_update', requests: this.deps.buildRequestsList() });
       sseBroadcast({ type: 'agent_update',   agents:   this.deps.buildAgentStatuses() });
       json(res, 200, { ok: true });
@@ -985,24 +1005,30 @@ export class AgentRouter {
         cron?: string;
         type?: import('../store/team-snapshot.js').ScheduledActionType;
         mcpToolCall?: import('../store/team-snapshot.js').McpToolCallSpec;
+        ticketId?: string;
         promptMode?: string | null;
       };
       if (!parsed.label?.trim()) { json(res, 400, { error: 'label is required' }); return true; }
       if (parsed.type === 'mcp_tool_call') {
         if (!parsed.mcpToolCall?.toolName) { json(res, 400, { error: 'mcpToolCall.toolName is required' }); return true; }
         if (!parsed.mcpToolCall?.messageTemplate) { json(res, 400, { error: 'mcpToolCall.messageTemplate is required' }); return true; }
+      } else if (parsed.type === 'ticket') {
+        const problem = await this.ticketProblem(parsed.ticketId);
+        if (problem) { json(res, 400, { error: `Cannot schedule it: ${problem}` }); return true; }
       } else if (!parsed.description?.trim()) {
         json(res, 400, { error: 'description is required for prompt type' }); return true;
       }
       let repeat: Repeat;
       try { repeat = repeatFromRequest(parsed); } catch (err) { json(res, 400, { error: (err as Error).message }); return true; }
-      const description = parsed.description?.trim() ?? `MCP: ${parsed.mcpToolCall?.toolName ?? ''}`;
+      const description = parsed.description?.trim()
+        || (parsed.type === 'ticket' ? `Work on ticket ${parsed.ticketId}` : `MCP: ${parsed.mcpToolCall?.toolName ?? ''}`);
       const def = await store.add({
         label: parsed.label.trim(),
         description,
         ...repeat,
         type: parsed.type,
         mcpToolCall: parsed.mcpToolCall,
+        ...(parsed.type === 'ticket' && { ticketId: parsed.ticketId }),
         promptMode: promptModeFrom(parsed.promptMode),
       });
       json(res, 201, def);
@@ -1019,10 +1045,21 @@ export class AgentRouter {
         description?: string;
         intervalMinutes?: number | null;
         cron?: string | null;
+        type?: import('../store/team-snapshot.js').ScheduledActionType;
         mcpToolCall?: import('../store/team-snapshot.js').McpToolCallSpec;
+        ticketId?: string;
         promptMode?: string | null;
       };
       const patch: Record<string, unknown> = {};
+      const type = parsed.type ?? store.get(actionId)?.type;
+      if (parsed.type !== undefined) patch['type'] = parsed.type;
+      if (type === 'ticket' && (parsed.type !== undefined || parsed.ticketId !== undefined)) {
+        const ticketId = parsed.ticketId ?? store.get(actionId)?.ticketId;
+        const problem = await this.ticketProblem(ticketId);
+        if (problem) { json(res, 400, { error: `Cannot schedule it: ${problem}` }); return true; }
+        patch['ticketId'] = ticketId;
+        if (parsed.description === undefined) patch['description'] = `Work on ticket ${ticketId}`;
+      }
       if (parsed.promptMode  !== undefined) patch['promptMode']  = promptModeFrom(parsed.promptMode);
       if (parsed.label       !== undefined) patch['label']       = parsed.label.trim();
       if (parsed.description !== undefined) patch['description'] = parsed.description.trim();

@@ -47,6 +47,7 @@ import { resolvePersonalConfig, isAgentMcp } from '../../../packages/core/src/mc
 import { parseMemoryGraph, type MemoryGraph } from '../mcp/memory-graph.js';
 import { PeopleStore } from '../people/store.js';
 import { KanbanStore } from '../mcp/kanban/store.js';
+import type { Ticket } from '../mcp/kanban/types.js';
 import { closeAllProjectDbs, closeProjectDb, dbPathFor } from '../store/project-db.js';
 import {
   KANBAN_TOOL_NAMES, UPFRONT_KANBAN_TOOLS, handleKanbanCall, kanbanTools, matchMember, type KanbanChange,
@@ -188,10 +189,26 @@ export class TeamOrchestrator {
       (agentName) => ({ human: this.humanName, email: this.getAgent(agentName)?.config.identity.email }),
     );
     this.agendaRunner.setWaiting((agentName) => this.isAway(agentName) || this.isSleeping(agentName));
+    this.agendaRunner.setTickets(
+      (id) => this.findTicket(id),
+      (entry, problem) => {
+        void this.store.append('schedule_problem', {
+          agent: entry.agentName, label: entry.label, ticketId: entry.ticketId, message: problem,
+        });
+      },
+    );
     this.agendaRunner.start();
   }
 
   getAgendaStore(): AgendaStore | null { return this.agendaStoreRef.store; }
+
+  /** A ticket on this project's board, once the board has loaded. */
+  async findTicket(id: string): Promise<Ticket | undefined> {
+    const board = this.kanbanStore();
+    if (!board) return undefined;
+    await this.kanbanLoaded;
+    return board.getTicket(id);
+  }
 
   stopAgendaRunner(): void { this.agendaRunner?.stop(); }
 

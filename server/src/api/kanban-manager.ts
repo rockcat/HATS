@@ -11,6 +11,7 @@ import type { KanbanStore } from '../mcp/kanban/store.js';
 import { log } from '../../../packages/core/src/logger.js';
 import { buildBoardSummary } from './api-utils.js';
 import { leavesLongRunningInProgress } from '../mcp/kanban/long-running.js';
+import { ticketBriefing } from '../mcp/kanban/briefing.js';
 
 export interface KanbanManagerDeps {
   getOrchestrator(): TeamOrchestrator;
@@ -223,19 +224,8 @@ export class KanbanManager {
     );
     if (alreadyActive) return;
 
-    // Build the task briefing, including prior comments if any
-    const priorComments = ticket.comments ?? [];
-    const commentsSection = priorComments.length > 0
-      ? `\n\n## Activity log\n${priorComments.map(c => `- [${c.ts.slice(0, 16).replace('T', ' ')}] ${c.author}: ${c.text}`).join('\n')}`
-      : '';
-
-    const longRunningNote = ticket.longRunning
-      ? '\n\nThis is a long-running ticket: leave it in "in_progress" when you finish a piece of it. '
-        + 'Record progress with add_comment, and only move it if you are explicitly told to.'
-      : '';
-
     const projectName = ticket.id;
-    const description = `Work on ticket ${ticket.id}: ${ticket.title}${ticket.description ? `\n\n${ticket.description}` : ''}${longRunningNote}${commentsSection}`;
+    const description = ticketBriefing(ticket);
     // Re-dispatch: seed from the previous task's thread (full history, no limit).
     // First dispatch: seed from the ticket's origin thread (where it was created/discussed), or general.
     const sourceThreadId   = ticket.lastTaskId ?? ticket.threadId ?? 'general';

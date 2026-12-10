@@ -4,6 +4,14 @@ import { TeamMessage } from './types.js';
 import { buildMessage } from './orchestrator-utils.js';
 import { log } from '../../../packages/core/src/logger.js';
 import { fillScheduleFields, type ScheduleFieldValues } from '../../../packages/core/src/schedule/fields.js';
+import type { Ticket } from '../mcp/kanban/types.js';
+import { ticketBriefing, ticketScheduleProblem } from '../mcp/kanban/briefing.js';
+
+/** Finds a ticket on the current project's board; null when there is no board. */
+export type TicketLookup = ((id: string) => Promise<Ticket | undefined>) | null;
+
+/** Told when a ticket schedule cannot run, so the human hears of it. */
+export type ScheduleProblemReporter = (entry: AgendaEntry, problem: string) => void;
 
 /** What one run did — shown to whoever pressed Run now. */
 export interface RunOutcome {
@@ -35,6 +43,17 @@ export function failureUpdate(entry: AgendaEntry, message: string, now: number, 
 const scheduledExtras = (entry: AgendaEntry): Partial<TeamMessage> =>
   ({ isScheduled: true, ...(entry.promptMode && { promptMode: entry.promptMode }) });
 
+/** Tells the agent the task repeats by itself, so it does not schedule it again. */
+function repeatNote(entry: AgendaEntry): string {
+  return entry.cron
+    ? `This task runs automatically on a schedule (cron "${entry.cron}") and has just fired. Do NOT schedule it again — just do it now.`
+    : entry.intervalSeconds
+    ? `This task runs automatically every ${Math.round(entry.intervalSeconds / 60)} minute(s) and has just fired. Do NOT schedule it again — just do it now.`
+    : 'This is a one-off task. Do NOT schedule it again — just do it now.';
+}
+
+const NOTHING_TO_DO = 'If there is nothing to do right now, call disengage_conversation immediately and produce no text response.';
+
 export class AgendaRunner {
   private store: AgendaStore;
   private deliverMessage: (agentName: string, msg: TeamMessage) => Promise<void>;
@@ -48,6 +67,17 @@ export class AgendaRunner {
 
   /** Hold the actions of agents for which `waiting` is true, rather than firing them at nobody. */
   setWaiting(waiting: (agentName: string) => boolean): void { this.waiting = waiting; }
+
+  private tickets: TicketLookup = null;
+  private reportProblem: ScheduleProblemReporter = () => {};
+  /** The problem each ticket schedule was last reported for, so it is reported once, not every minute. */
+  private reported = new Map<string, string>();
+
+  /** Where ticket schedules find their tickets, and whom they tell when one cannot run. */
+  setTickets(lookup: TicketLookup, report: ScheduleProblemReporter): void {
+    this.tickets = lookup;
+    this.reportProblem = report;
+  }
 
   constructor(
     store: AgendaStore,
@@ -81,6 +111,7 @@ export class AgendaRunner {
   }
 
   async tick(fireAll = false): Promise<void> {
+    await this.checkTickets();
     const due = (fireAll
       ? this.store.list().filter(e => e.enabled)
       : this.store.listDue()).filter(e => !this.waiting(e.agentName));
@@ -124,9 +155,48 @@ export class AgendaRunner {
   }
 
   private fire(entry: AgendaEntry): Promise<RunOutcome> {
+    if (entry.type === 'ticket') return this.fireTicket(entry);
     return entry.type === 'mcp_tool_call' && entry.mcpToolCall
       ? this.fireMcpToolCall(entry)
       : this.firePrompt(entry);
+  }
+
+  /** The ticket a ticket schedule works on, or why it cannot. */
+  private async ticketFor(entry: AgendaEntry): Promise<{ ticket?: Ticket; problem: string | null }> {
+    const ticket = entry.ticketId && this.tickets ? await this.tickets(entry.ticketId) : undefined;
+    return { ticket, problem: ticketScheduleProblem(entry.ticketId, ticket) };
+  }
+
+  /** Tell the human about a problem once; a fixed one is forgotten, so it is told again if it comes back. */
+  private report(entry: AgendaEntry, problem: string | null): void {
+    if (!problem) { this.reported.delete(entry.id); return; }
+    if (this.reported.get(entry.id) === problem) return;
+    this.reported.set(entry.id, problem);
+    this.reportProblem(entry, problem);
+  }
+
+  /**
+   * Look at every ticket schedule, due or not, so a ticket that stops being
+   * long-running is reported within a minute rather than at its next run,
+   * which may be a week away.
+   */
+  private async checkTickets(): Promise<void> {
+    for (const entry of this.store.list().filter(e => e.enabled && e.type === 'ticket')) {
+      const { problem } = await this.ticketFor(entry);
+      if (problem && entry.lastError !== problem) {
+        await this.store.update(entry.id, { lastError: problem, lastErrorAt: Date.now() });
+      }
+      this.report(entry, problem);
+    }
+  }
+
+  private async fireTicket(entry: AgendaEntry): Promise<RunOutcome> {
+    const { ticket, problem } = await this.ticketFor(entry);
+    this.report(entry, problem);
+    if (problem || !ticket) throw new Error(problem ?? 'no ticket');
+    const content = `Scheduled — ${entry.label}. Process this ticket now.\n\n${ticketBriefing(ticket)}\n\n(${repeatNote(entry)})\n\n${NOTHING_TO_DO}`;
+    await this.deliverMessage(entry.agentName, buildMessage('human', entry.agentName, 'direct', content, scheduledExtras(entry)));
+    return { delivered: true };
   }
 
   /** The text with its ${date}, ${human} and the rest filled in for now. */
@@ -135,12 +205,7 @@ export class AgendaRunner {
   }
 
   private async firePrompt(entry: AgendaEntry): Promise<RunOutcome> {
-    const repeatNote = entry.cron
-      ? `This task runs automatically on a schedule (cron "${entry.cron}") and has just fired. Do NOT schedule it again — just do it now.`
-      : entry.intervalSeconds
-      ? `This task runs automatically every ${Math.round(entry.intervalSeconds / 60)} minute(s) and has just fired. Do NOT schedule it again — just do it now.`
-      : 'This is a one-off task. Do NOT schedule it again — just do it now.';
-    const content = `Do this now — ${entry.label}:\n\n${this.fill(entry.description, entry.agentName)}\n\n(${repeatNote})\n\nIf there is nothing to do right now, call disengage_conversation immediately and produce no text response.`;
+    const content = `Do this now — ${entry.label}:\n\n${this.fill(entry.description, entry.agentName)}\n\n(${repeatNote(entry)})\n\n${NOTHING_TO_DO}`;
     const msg = buildMessage('human', entry.agentName, 'direct', content, scheduledExtras(entry));
     await this.deliverMessage(entry.agentName, msg);
     return { delivered: true };

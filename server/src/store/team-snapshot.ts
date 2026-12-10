@@ -53,7 +53,8 @@ export interface AgentDefinition {
 }
 
 // Global scheduled action definition
-export type ScheduledActionType = 'prompt' | 'mcp_tool_call';
+/** 'ticket' has the agent work on one long-running ticket each time it fires. */
+export type ScheduledActionType = 'prompt' | 'mcp_tool_call' | 'ticket';
 
 export interface ScheduledActionDef {
   id: string;
@@ -65,6 +66,8 @@ export interface ScheduledActionDef {
   createdAt: string;
   type?: ScheduledActionType;
   mcpToolCall?: McpToolCallSpec;
+  /** For type 'ticket': the long-running ticket to work on. */
+  ticketId?: string;
   /** The prompt the agent answers this with; its own setting when absent. */
   promptMode?: PromptMode;
 }

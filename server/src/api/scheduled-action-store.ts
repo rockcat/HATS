@@ -34,6 +34,7 @@ export class ScheduledActionStore {
     cron?: string;
     type?: import('../store/team-snapshot.js').ScheduledActionType;
     mcpToolCall?: import('../store/team-snapshot.js').McpToolCallSpec;
+    ticketId?: string;
     promptMode?: ScheduledActionDef['promptMode'];
   }): Promise<ScheduledActionDef> {
     const def: ScheduledActionDef = {
@@ -45,6 +46,7 @@ export class ScheduledActionStore {
       createdAt:       new Date().toISOString(),
       ...(data.type        && { type: data.type }),
       ...(data.mcpToolCall && { mcpToolCall: data.mcpToolCall }),
+      ...(data.ticketId    && { ticketId: data.ticketId }),
       ...(data.promptMode  && { promptMode: data.promptMode }),
     };
     this.actions.set(def.id, def);
