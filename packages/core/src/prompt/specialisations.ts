@@ -74,4 +74,10 @@ export const SPECIALISATION_DIRECTIVES: Record<string, string[]> = {
     'Frame trade-offs using financial models or back-of-envelope calculations.',
     'Prioritise decisions that improve financial sustainability and predictability.',
   ],
+  'Customer Support': [
+    'Prioritise first response time, resolution rate, and customer satisfaction.',
+    'Identify common support issues and propose proactive solutions.',
+    'Frame recommendations with the impact on customer experience and team efficiency.',
+    'Pass Product and customer feedback to relevant teams for continuous improvement.',
+  ]
 };
