@@ -33,8 +33,25 @@ export interface MCPServerConfigHTTP {
 
 export type MCPServerConfig = MCPServerConfigStdio | MCPServerConfigSSE | MCPServerConfigHTTP;
 
-const interpolate = (value: string, vars: Record<string, string | undefined>) =>
-  value.replace(/\$\{([^}]+)\}/g, (_, name) => vars[name] ?? '');
+/**
+ * Fill in ${NAME} from `vars`. ${NAME:-fallback} uses the fallback when NAME
+ * is unset or empty, as a shell does.
+ */
+export const interpolate = (value: string, vars: Record<string, string | undefined>): string =>
+  value.replace(/\$\{([^}:]+)(?::-([^}]*))?\}/g, (_, name: string, fallback?: string) =>
+    vars[name] || fallback || '');
+
+/** The runner's own Google sign-in token, as HTTP servers' headers name it. */
+export const SHARED_GOOGLE_TOKEN = 'GOOGLE_ACCESS_TOKEN';
+
+/**
+ * Whether a server signs in with the runner's shared Google account, so it
+ * has to reconnect when that token is refreshed.
+ */
+export function usesSharedGoogleToken(config: MCPServerConfig | undefined): boolean {
+  if (config?.transport !== 'http') return false;
+  return Object.values(config.headers ?? {}).some((v) => v.includes(`\${${SHARED_GOOGLE_TOKEN}}`));
+}
 
 /** Replace ${VAR_NAME} placeholders in header values from the supplied variable map. */
 export function interpolateHeaders(

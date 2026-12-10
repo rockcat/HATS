@@ -1,8 +1,8 @@
 import { MCPCatalogueEntry } from './mcp-catalogue.js';
 
 // Google's own MCP servers for Analytics and Ads. Both are Python, run with
-// uvx like the other Python servers in the catalogue, and sign in with
-// Application Default Credentials made by gcloud.
+// uvx. Analytics signs in with the runner's own Google account (over HTTP);
+// Ads still uses Application Default Credentials made by gcloud.
 
 const ADC_HELP = 'Sign in once with gcloud: gcloud auth application-default login '
   + '--scopes {SCOPES},https://www.googleapis.com/auth/cloud-platform --client-id-file=YOUR_CLIENT_JSON. '
@@ -16,20 +16,26 @@ const adcEnvVars = [
 
 export const GOOGLE_MARKETING_ENTRIES: MCPCatalogueEntry[] = [
   {
+    // Run as an HTTP server holding no credentials of its own: each call
+    // carries the runner's Google sign-in, the one Gmail and Drive use, so
+    // one server serves every runner. See the analytics-mcp service in
+    // docker-compose.services.yml.
     id: 'google-analytics',
     name: 'Google Analytics',
-    description: 'Read Google Analytics 4 accounts and properties, and run reports, funnel reports and realtime reports',
+    description: 'Read Google Analytics 4 accounts and properties, and run reports, funnel reports and realtime reports — uses the shared team Google account',
     category: 'data',
     users: ['human'],
     config: {
-      transport: 'stdio', command: 'uvx', args: ['analytics-mcp'],
-      env: { GOOGLE_APPLICATION_CREDENTIALS: '', GOOGLE_CLOUD_PROJECT: '' },
+      transport: 'http',
+      url: '${ANALYTICS_MCP_URL:-http://localhost:3075/mcp}',
+      headers: { Authorization: 'Bearer ${GOOGLE_ACCESS_TOKEN}' },
     },
-    envVars: adcEnvVars,
-    notes: 'Requires Python 3.10+ and uv; in Docker the runner has uv, and it downloads Python itself. Enable the Google Analytics Admin API and Data API in your Google Cloud project. '
-      + ADC_HELP.replace('{SCOPES}', 'https://www.googleapis.com/auth/analytics.readonly')
-      + ' Read-only as set up here. To let agents create annotations, custom dimensions and key events, '
-      + 'add --allow-write to the args and the analytics.edit scope to the sign-in.',
+    notes: 'Signs in with the Google account connected in MCP Servers (the Connect button), the same one Gmail and Drive use. '
+      + 'If that account was connected before Analytics was added, disconnect and connect again to grant Analytics access. '
+      + 'In the Google Cloud project that owns GOOGLE_CLIENT_ID, enable the Google Analytics Admin API and Data API. '
+      + 'The server itself runs as the analytics-mcp service (npm run docker:up starts it on port 3075). '
+      + 'Running the runner without Docker, start it with: uvx analytics-mcp --transport http --stateless-http --port 3075. '
+      + 'ANALYTICS_MCP_URL points elsewhere if it runs on another machine. Read-only.',
     url: 'https://github.com/googleanalytics/google-analytics-mcp',
   },
   {

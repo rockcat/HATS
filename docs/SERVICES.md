@@ -127,6 +127,17 @@ per model, and renders text to audio with Rhubarb viseme timings.
 It is a service rather than a library because it runs processes — see
 [Why speech is a service](#why-speech-is-a-service) below.
 
+### Google Analytics MCP — `analytics-mcp`, port 3075
+
+Not ours: Google's own `analytics-mcp`, run over HTTP from a stock uv image
+(`docker-compose.services.yml`). It keeps no credentials. Each call carries the
+calling runner's Google sign-in, the account connected in MCP Servers, as a
+Bearer token, so one copy serves every runner. Runners find it at
+`ANALYTICS_MCP_URL`: `http://analytics-mcp:3075/mcp` for runners the manager
+starts, `http://host.docker.internal:3075/mcp` for the compose runner, and
+`http://localhost:3075/mcp` by default. Without Docker, run
+`uvx analytics-mcp --transport http --stateless-http --port 3075`.
+
 ### Embodiment API Test — `apps/embodiment-test`, port 3040
 
 A deliberately minimal client that drives a team through the Embodiment API and

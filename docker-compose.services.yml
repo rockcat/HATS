@@ -53,6 +53,21 @@ services:
     ports: ["3010:3010"]
     command: ["node", "--import", "tsx/esm", "apps/agent-library/src/main.ts"]
 
+  # Google Analytics' own MCP server, over HTTP. It holds no credentials:
+  # every call carries the calling runner's Google sign-in as a Bearer token,
+  # so one copy serves every runner. Not built here — uv fetches the pinned
+  # release, into a volume so it happens once.
+  analytics-mcp:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    command: ["uvx", "analytics-mcp==1.1.1", "--transport", "http", "--stateless-http", "--host", "0.0.0.0", "--port", "3075"]
+    ports: ["3075:3075"]
+    environment:
+      UV_CACHE_DIR: /uv/cache
+      UV_TOOL_DIR: /uv/tools
+    volumes:
+      - analytics-uv:/uv
+    restart: unless-stopped
+
   project-server:
     <<: *service
     ports: ["3020:3020"]
@@ -105,6 +120,8 @@ services:
       <<: *service-env
       AUTH_SERVICE_URL: http://auth-service:3090
       RUNNER_MANAGER_URL: http://runner-manager:3080
+      # Runners it starts are on this network, so they use the service name.
+      ANALYTICS_MCP_URL: http://analytics-mcp:3075/mcp
       RUNNER_IMAGE: ${RUNNER_IMAGE:-hats:latest}
       HATS_ENV_FILE: /hats/.env
 
@@ -127,3 +144,6 @@ services:
       PYTHON_BIN: python3
       PIPER_VOICES_DIR: /workspace/HATS/runtime_data/piper_voices
     command: ["node", "--import", "tsx/esm", "apps/speech-service/src/main.ts"]
+
+volumes:
+  analytics-uv:

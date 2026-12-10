@@ -8,6 +8,7 @@ import { TeamOrchestrator } from '../orchestrator/orchestrator.js';
 import { StoredEvent } from '../store/event-store.js';
 import { resolveConfig, MCPCatalogueEntry } from '../../../packages/core/src/mcp/mcp-catalogue.js';
 import { getCatalogue } from '../../../packages/core/src/mcp/catalogue-store.js';
+import { usesSharedGoogleToken } from '../../../packages/core/src/mcp/config.js';
 import { SpeechGateway } from '../speech/speech-gateway.js';
 import { log } from '../../../packages/core/src/logger.js';
 import { KanbanManager } from './kanban-manager.js';
@@ -194,7 +195,6 @@ export class APIServer {
   private projectName: string;
   private projectSource: 'project-server' | 'local';
   private googleRefreshTimer: ReturnType<typeof setInterval> | null = null;
-  private readonly GOOGLE_HTTP_MCP_IDS = new Set(['google-gmail', 'google-calendar', 'google-drive', 'google-chat', 'google-contacts']);
 
   /** The project open now, which a runner that is not locked can change. */
   get currentProjectId(): string { return this.projectId; }
@@ -864,10 +864,10 @@ export class APIServer {
   }
 
   private async reconnectGoogleMCPs(): Promise<void> {
-    for (const id of this.GOOGLE_HTTP_MCP_IDS) {
+    // Every enabled server that signs in with the shared Google account.
+    for (const entry of getCatalogue().filter(e => usesSharedGoogleToken(e.config))) {
+      const id = entry.id;
       if (!this.enabledMCPIds.has(id)) continue;
-      const entry = getCatalogue().find(e => e.id === id);
-      if (!entry) continue;
       try {
         if (this.orchestrator.hasMCPServer(id)) await this.orchestrator.removeMCPServer(id);
         const config = this.resolveMCPConfig(id, entry);

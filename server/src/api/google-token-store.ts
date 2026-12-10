@@ -9,6 +9,9 @@ export const GOOGLE_OAUTH_SCOPES = [
   'https://www.googleapis.com/auth/drive',
   'https://www.googleapis.com/auth/contacts',
   'https://www.googleapis.com/auth/chat.messages',
+  // For the Google Analytics server. An account connected before this was
+  // added has to connect again to grant it.
+  'https://www.googleapis.com/auth/analytics.readonly',
 ].join(' ');
 
 /** Single env var name injected into process.env for all Google HTTP MCPs. */

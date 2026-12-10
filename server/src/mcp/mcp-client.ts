@@ -12,7 +12,7 @@ export type {
 } from '../../../packages/core/src/mcp/config.js';
 export { interpolateHeaders } from '../../../packages/core/src/mcp/config.js';
 
-import { interpolateArgs, interpolateHeaders } from '../../../packages/core/src/mcp/config.js';
+import { interpolate, interpolateArgs, interpolateHeaders } from '../../../packages/core/src/mcp/config.js';
 import type { MCPServerConfig } from '../../../packages/core/src/mcp/config.js';
 
 export interface MCPServerDef {
@@ -73,7 +73,9 @@ export class MCPClient {
       const headers = config.headers
         ? interpolateHeaders(config.headers, process.env as Record<string, string>)
         : undefined;
-      transport = new StreamableHTTPClientTransport(new URL(config.url), headers ? { requestInit: { headers } } : undefined);
+      // The address may name a setting too, e.g. ${ANALYTICS_MCP_URL:-http://localhost:3075/mcp}.
+      const url = interpolate(config.url, process.env as Record<string, string>);
+      transport = new StreamableHTTPClientTransport(new URL(url), headers ? { requestInit: { headers } } : undefined);
     } else {
       transport = new SSEClientTransport(new URL(config.url));
     }
