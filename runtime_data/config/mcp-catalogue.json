@@ -90,6 +90,25 @@
     "url": "https://www.npmjs.com/package/@pylogmonmcp/powerpoint-generator"
   },
   {
+    "id": "chartjs",
+    "name": "Charts (Chart.js)",
+    "description": "Draw bar, line, pie, doughnut, radar, scatter and bubble charts from data — saved as PNG in outputs/images/ and shown in chat",
+    "category": "data",
+    "users": [
+      "human"
+    ],
+    "config": {
+      "transport": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@ax-crew/chartjs-mcp-server"
+      ]
+    },
+    "notes": "One tool, generateChart, taking a full Chart.js v4 configuration. The runner saves the PNG it returns to outputs/images/ and the agent can show it in a message. Leave saveToFile off: the runner does the saving.",
+    "url": "https://github.com/ax-crew/chartjs-mcp-server"
+  },
+  {
     "id": "brave-search",
     "name": "Brave Search",
     "description": "Web search via Brave Search API — returns titles, URLs, and snippets",

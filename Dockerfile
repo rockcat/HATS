@@ -81,6 +81,12 @@ COPY package.json ./
 # that use no Python server pay nothing beyond these.
 COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /uvx /usr/local/bin/
 
+# Fonts, for MCP servers that draw text into images — the Chart.js server's
+# titles, labels and axes are empty boxes without them. node:slim has none.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core \
+ && rm -rf /var/lib/apt/lists/*
+
 # runtime_data/ is always mounted — never bake project data into the image.
 # What the repository ships there (the MCP catalogue and model pricing — see
 # .dockerignore; the avatars come with the services) is carried as defaults
