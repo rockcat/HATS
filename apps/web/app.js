@@ -7,7 +7,8 @@ import { loadSpecialisations }                         from './modules/specialis
 import { initTelemetry, initTelScopeToggle,
          applyTelemetrySummary }                       from './modules/telemetry.js';
 import { fetchFiles, startFilesRefresh, initFileUpload } from './modules/files.js';
-import { initFileViewer }                            from './modules/file-preview.js';
+import { initFileViewer, openFileViewer }            from './modules/file-preview.js';
+import { initProjectImages }                         from './modules/project-images.js';
 import { initGenBgModal }                            from './modules/backgrounds.js';
 import { fetchCalendar, initCalendar,
          initImpromptuMeeting }                        from './modules/calendar.js';
@@ -70,6 +71,7 @@ initTelemetry();
 initTelScopeToggle();
 initFileUpload();
 initFileViewer();
+initProjectImages(window.marked, openFileViewer);
 initGenBgModal();
 initSchedulesTab();
 initServiceStatus();
