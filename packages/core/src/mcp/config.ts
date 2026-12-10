@@ -51,6 +51,13 @@ export const SHARED_GOOGLE_TOKEN = 'GOOGLE_ACCESS_TOKEN';
 export const SHARED_GOOGLE_ADC = 'GOOGLE_SHARED_ADC';
 
 /**
+ * The refresh token of the runner's own Google sign-in, for local servers
+ * that take a client ID, secret and refresh token rather than an ADC file
+ * (the Keyword Planner). Only a server whose entry names it is given it.
+ */
+export const SHARED_GOOGLE_REFRESH_TOKEN = 'GOOGLE_SHARED_REFRESH_TOKEN';
+
+/**
  * Whether a server signs in with the runner's shared Google account, so it
  * has to reconnect when that token is refreshed.
  */

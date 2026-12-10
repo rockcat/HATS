@@ -1,7 +1,7 @@
 import { readFile, writeFile, rm } from 'fs/promises';
 import { dirname, join } from 'path';
 import { log } from '../../../packages/core/src/logger.js';
-import { SHARED_GOOGLE_ADC } from '../../../packages/core/src/mcp/config.js';
+import { SHARED_GOOGLE_ADC, SHARED_GOOGLE_REFRESH_TOKEN } from '../../../packages/core/src/mcp/config.js';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
@@ -62,8 +62,9 @@ export class GoogleTokenStore {
     await this.writeAdc();
   }
 
-  /** Write the ADC file for the current sign-in, if there is one. */
+  /** Write the ADC file for the current sign-in, if there is one, and publish its refresh token. */
   private async writeAdc(): Promise<void> {
+    if (this.tokens?.refreshToken) process.env[SHARED_GOOGLE_REFRESH_TOKEN] = this.tokens.refreshToken;
     const clientId     = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
     if (!clientId || !clientSecret || !this.tokens?.refreshToken) return;
@@ -105,6 +106,7 @@ export class GoogleTokenStore {
   async clear(): Promise<void> {
     this.tokens = null;
     delete process.env[GOOGLE_TOKEN_ENV_VAR];
+    delete process.env[SHARED_GOOGLE_REFRESH_TOKEN];
     try { await writeFile(this.filePath, '{}', 'utf-8'); } catch { /* ignore */ }
     await rm(this.adcPath, { force: true }).catch(() => {});
   }

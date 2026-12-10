@@ -4,7 +4,7 @@ import { existsSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { GoogleTokenStore, GOOGLE_OAUTH_SCOPES } from './google-token-store.js';
-import { SHARED_GOOGLE_ADC } from '../../../packages/core/src/mcp/config.js';
+import { SHARED_GOOGLE_ADC, SHARED_GOOGLE_REFRESH_TOKEN } from '../../../packages/core/src/mcp/config.js';
 
 const dirs: string[] = [];
 async function store() {
@@ -53,5 +53,17 @@ describe('the shared sign-in as a credentials file', () => {
 
   it('asks Google for Ads access', () => {
     expect(GOOGLE_OAUTH_SCOPES).toContain('https://www.googleapis.com/auth/adwords');
+  });
+});
+
+describe('the shared sign-in\'s refresh token', () => {
+  it('is published for servers that ask for it, and withdrawn on sign-out', async () => {
+    vi.stubEnv(SHARED_GOOGLE_REFRESH_TOKEN, '');
+    const { store: s } = await store();
+    await s.saveTokens('access', 'refresh', 3600);
+    expect(process.env[SHARED_GOOGLE_REFRESH_TOKEN]).toBe('refresh');
+
+    await s.clear();
+    expect(process.env[SHARED_GOOGLE_REFRESH_TOKEN]).toBeUndefined();
   });
 });
