@@ -90,13 +90,16 @@ function resolvedBody(req) {
  * `waiting_for_help` until it hears something, so the request has to be closed
  * by telling the agent, not by removing the row.
  */
-function pendingBody() {
+function pendingBody(req) {
+  // A schedule problem is the runner's notice, not the agent's question: the
+  // agent waits on nothing, so dismissing it tells the agent nothing.
+  const notice = req.kind === 'schedule_problem';
   return `<div class="request-reply-area" hidden>
-      <textarea class="request-reply-input" placeholder="Type your response…" rows="3"></textarea>
+      <textarea class="request-reply-input" placeholder="${notice ? 'Optional: tell the agent what to do instead…' : 'Type your response…'}" rows="3"></textarea>
       <div class="request-reply-footer">
         <span class="request-reply-error"></span>
         <button class="request-close-btn" title="Leave this request open">Close</button>
-        <button class="request-dismiss-btn" title="Tell the agent to carry on without an answer">Dismiss</button>
+        <button class="request-dismiss-btn" title="${notice ? 'Mark it as seen' : 'Tell the agent to carry on without an answer'}">Dismiss</button>
         <button class="request-reply-submit">Send Reply</button>
       </div>
     </div>`;
@@ -225,7 +228,7 @@ export function renderRequests(requests) {
       </div>
       <div class="request-message">${msgHtml}</div>
       ${filesBody(req)}
-      ${req.status === 'pending' ? pendingBody() : resolvedBody(req)}`;
+      ${req.status === 'pending' ? pendingBody(req) : resolvedBody(req)}`;
 
     wireFiles(item);
     wireTickets(item, req, knownTickets);

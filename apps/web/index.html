@@ -1111,6 +1111,9 @@
           <label class="schedules-type-option">
             <input type="radio" name="schedules-type" value="mcp_tool_call"> MCP Tool Call
           </label>
+          <label class="schedules-type-option">
+            <input type="radio" name="schedules-type" value="ticket"> Ticket
+          </label>
         </div>
         <input type="text" id="schedules-add-label" class="schedules-input" placeholder="Label (e.g. Check inbox)">
         <select id="schedules-add-prompt-mode" class="schedules-input schedules-select" title="The system prompt the agent answers this with, for this run only">
@@ -1122,6 +1125,11 @@
         <div id="schedules-prompt-fields">
           <textarea id="schedules-add-description" class="schedules-textarea" placeholder="What should the agent do when this fires?" rows="3"></textarea>
           <div class="schedules-mcp-hint">Filled in when it fires: <code>${date}</code> <code>${time}</code> <code>${human}</code> <code>${email}</code> (the agent's)</div>
+        </div>
+        <!-- Ticket fields -->
+        <div id="schedules-ticket-fields" hidden>
+          <select id="schedules-ticket" class="schedules-input schedules-select"></select>
+          <div class="schedules-mcp-hint">When it fires, the agent is told to work on this ticket. Only long-running tickets can be chosen; if the ticket stops being long-running, the schedule cannot run and you are told in Requests.</div>
         </div>
         <!-- MCP tool call fields -->
         <div id="schedules-mcp-fields" hidden>

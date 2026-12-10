@@ -3,9 +3,18 @@
 import { esc, fmtLastRun } from './utils.js';
 import { runNowButton, showRunOutcome } from './run-now.js';
 import { repeatPicker, repeatText } from './repeat-picker.js';
+import { fillTicketSelect } from './schedule-ticket.js';
 
 let _mcpToolSchemas = null;
 let _repeat = null;
+
+/** Show the fields for one type of action: prompt, mcp_tool_call or ticket. */
+function showTypeFields(type) {
+  document.querySelector(`input[name="schedules-type"][value="${type}"]`).checked = true;
+  document.getElementById('schedules-prompt-fields').hidden = type !== 'prompt';
+  document.getElementById('schedules-mcp-fields').hidden    = type !== 'mcp_tool_call';
+  document.getElementById('schedules-ticket-fields').hidden = type !== 'ticket';
+}
 
 /** The modal's repeat picker, made the first time it is needed. */
 function repeat() {
@@ -156,6 +165,7 @@ export function buildScheduleRow(action) {
   row.dataset.actionId = action.id;
 
   const isMcp    = action.type === 'mcp_tool_call';
+  const isTicket = action.type === 'ticket';
   const descText = isMcp && action.mcpToolCall
     ? `${action.mcpToolCall.serverName}${action.mcpToolCall.personalMcpAgentName ? ` (${action.mcpToolCall.personalMcpAgentName})` : ''}: ${action.mcpToolCall.toolName.replace(/^mcp__[^_]+__/, '')} → ${action.mcpToolCall.condition || 'always notify'}`
     : action.description;
@@ -164,7 +174,7 @@ export function buildScheduleRow(action) {
   viewBody.className = 'schedules-row-body';
   viewBody.title     = 'Click to edit';
   viewBody.innerHTML = `
-    <div class="schedules-row-label">${esc(action.label)}${isMcp ? ' <span class="schedules-mcp-badge">MCP</span>' : ''}${action.promptMode ? ` <span class="schedules-mcp-badge">${esc(action.promptMode)}</span>` : ''}</div>
+    <div class="schedules-row-label">${esc(action.label)}${isMcp ? ' <span class="schedules-mcp-badge">MCP</span>' : ''}${isTicket ? ` <span class="schedules-mcp-badge">${esc(action.ticketId ?? 'Ticket')}</span>` : ''}${action.promptMode ? ` <span class="schedules-mcp-badge">${esc(action.promptMode)}</span>` : ''}</div>
     <div class="schedules-row-desc">${esc(descText)}</div>`;
 
   const intervalBadge = document.createElement('span');
@@ -242,9 +252,8 @@ export async function openScheduleModal(action) {
   document.getElementById('schedules-mcp-message').value     = '';
   document.getElementById('schedules-mcp-params').innerHTML  = '';
   document.getElementById('schedules-mcp-test-result').hidden = true;
-  document.querySelector('input[name="schedules-type"][value="prompt"]').checked = true;
-  document.getElementById('schedules-prompt-fields').hidden = false;
-  document.getElementById('schedules-mcp-fields').hidden    = true;
+  showTypeFields('prompt');
+  document.getElementById('schedules-ticket').innerHTML = '';
   const serverSel = document.getElementById('schedules-mcp-server');
   const toolSel   = document.getElementById('schedules-mcp-tool');
   serverSel.innerHTML = '<option value="">Select a server…</option>';
@@ -257,10 +266,11 @@ export async function openScheduleModal(action) {
     modal.dataset.editId = action.id;
     document.getElementById('schedules-add-label').value = action.label;
 
-    if (action.type === 'mcp_tool_call' && action.mcpToolCall) {
-      document.querySelector('input[name="schedules-type"][value="mcp_tool_call"]').checked = true;
-      document.getElementById('schedules-prompt-fields').hidden = true;
-      document.getElementById('schedules-mcp-fields').hidden    = false;
+    if (action.type === 'ticket') {
+      showTypeFields('ticket');
+      await fillTicketSelect(document.getElementById('schedules-ticket'), action.ticketId ?? '');
+    } else if (action.type === 'mcp_tool_call' && action.mcpToolCall) {
+      showTypeFields('mcp_tool_call');
       document.getElementById('schedules-mcp-condition').value  = action.mcpToolCall.condition ?? '';
       document.getElementById('schedules-mcp-message').value    = action.mcpToolCall.messageTemplate ?? '';
 
@@ -301,12 +311,15 @@ export function initSchedulesTab() {
 
   document.querySelectorAll('input[name="schedules-type"]').forEach(radio => {
     radio.addEventListener('change', () => {
-      const isMcp = document.querySelector('input[name="schedules-type"]:checked')?.value === 'mcp_tool_call';
-      document.getElementById('schedules-prompt-fields').hidden = isMcp;
-      document.getElementById('schedules-mcp-fields').hidden    = !isMcp;
-      if (isMcp) {
+      const type = document.querySelector('input[name="schedules-type"]:checked')?.value ?? 'prompt';
+      showTypeFields(type);
+      if (type === 'mcp_tool_call') {
         _mcpToolSchemas = null;
         populateMcpServerSelect(document.getElementById('schedules-mcp-server'));
+      }
+      if (type === 'ticket') {
+        const sel = document.getElementById('schedules-ticket');
+        fillTicketSelect(sel, sel.value);
       }
     });
   });
@@ -390,10 +403,14 @@ export function initSchedulesTab() {
       const mcpToolCall = { serverName, toolName, args, condition, messageTemplate };
       if (agentName) mcpToolCall.personalMcpAgentName = agentName;
       body = { label, type: 'mcp_tool_call', mcpToolCall, ...when };
+    } else if (type === 'ticket') {
+      const ticketId = document.getElementById('schedules-ticket').value;
+      if (!ticketId) { alert('Choose a long-running ticket'); return; }
+      body = { label, type: 'ticket', ticketId, ...when };
     } else {
       const description = document.getElementById('schedules-add-description').value.trim();
       if (!description) { alert('Description is required'); return; }
-      body = { label, description, ...when };
+      body = { label, type: 'prompt', description, ...when };
     }
 
     // null, not '', so an edit back to the agent's own setting clears it.
