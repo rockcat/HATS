@@ -37,7 +37,7 @@ describe('Google Ads in the catalogue', () => {
     expect(config?.transport === 'stdio' ? config.command : '').toBe('uvx');
     const env = config?.transport === 'stdio' ? config.env ?? {} : {};
     expect(env.GOOGLE_APPLICATION_CREDENTIALS).toBe(`\${${SHARED_GOOGLE_ADC}}`);
-    // Only what no sign-in can supply is asked for.
+    // Only what no sign-in can supply is asked for, and both are optional.
     expect(entry('google-ads')?.envVars?.map(envVarName))
       .toEqual(['GOOGLE_ADS_DEVELOPER_TOKEN', 'GOOGLE_ADS_LOGIN_CUSTOMER_ID']);
   });

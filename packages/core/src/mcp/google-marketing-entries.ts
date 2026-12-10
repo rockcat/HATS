@@ -49,13 +49,13 @@ export const GOOGLE_MARKETING_ENTRIES: MCPCatalogueEntry[] = [
       },
     },
     envVars: [
-      { name: 'GOOGLE_ADS_DEVELOPER_TOKEN', placeholder: 'Developer token, from API Center in your Google Ads manager account', type: 'password' },
+      { name: 'GOOGLE_ADS_DEVELOPER_TOKEN', placeholder: 'Developer token (optional — Google no longer requires one)', type: 'password' },
       { name: 'GOOGLE_ADS_LOGIN_CUSTOMER_ID', placeholder: 'Manager account ID (optional, to reach its client accounts)' },
     ],
     notes: 'Signs in with the Google account connected in MCP Servers (the Connect button), the same one Gmail and Drive use. '
       + 'If that account was connected before Ads was added, disconnect and connect again to grant Google Ads access. '
       + 'In the Google Cloud project that owns GOOGLE_CLIENT_ID, enable the Google Ads API. '
-      + 'Every call also needs a developer token, from API Center in a Google Ads manager account. '
+      + 'Google no longer requires a developer token; API access levels are managed in Google Cloud Console. '
       + 'Requires Python 3.11+ and uv; in Docker the runner has uv, and it downloads Python itself. '
       + 'It can change accounts: label and asset tools are on by default, though each change is only '
       + 'checked until it is confirmed. To turn them off, point GOOGLE_ADS_MCP_TOOLS_CONFIG at a '
