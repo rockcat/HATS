@@ -39,7 +39,7 @@ export function templateToDefinition(template: AgentTemplate, secrets: LocalAgen
   if (template.tools?.upfrontTools) def.upfrontTools = template.tools.upfrontTools;
   if (template.limits?.maxContextTokens !== undefined) def.maxContextTokens = template.limits.maxContextTokens;
   if (template.limits?.maxCostPerHour !== undefined) def.maxCostPerHour = template.limits.maxCostPerHour;
-  if (secrets.personalMcpCredentials) def.personalMcpCredentials = secrets.personalMcpCredentials;
+  if (secrets.personalMcpCredentials) def.personalMcpCredentials = structuredClone(secrets.personalMcpCredentials);
   if (secrets.teamContext) def.teamContext = secrets.teamContext;
   return def;
 }
@@ -103,12 +103,14 @@ export class LibraryAgentStore implements AgentDefinitionStore {
    * secrets filed under the template id.
    */
   secretsFor(id: string, templateId?: string): LocalAgentSecrets {
-    return this.secrets[id] ?? (templateId ? this.secrets[templateId] : undefined) ?? {};
+    // Copies in and out: what is held here changes only through setSecrets,
+    // so a caller editing what it was given cannot make a save look unneeded.
+    return structuredClone(this.secrets[id] ?? (templateId ? this.secrets[templateId] : undefined) ?? {});
   }
 
   /** Store credentials for an agent without touching the shared library. */
   async setSecrets(id: string, secrets: LocalAgentSecrets): Promise<void> {
-    this.secrets[id] = secrets;
+    this.secrets[id] = structuredClone(secrets);
     await this.writeSecrets();
   }
 
@@ -158,7 +160,7 @@ export class LibraryAgentStore implements AgentDefinitionStore {
     }
 
     const id = saved?.id ?? def.id;
-    if (id) { this.secrets[id] = secrets; await this.writeSecrets(); }
+    if (id) { this.secrets[id] = structuredClone(secrets); await this.writeSecrets(); }
 
     const stored = saved ? templateToDefinition(saved, secrets) : { ...def, ...(id && { id }) };
     if (stored.id) this.templates.set(stored.id, stored);

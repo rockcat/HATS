@@ -102,3 +102,17 @@ describe('the built-in Claude Code agent', () => {
     expect(saved.id).toMatch(/^generated-/);
   });
 });
+
+describe('credentials held for an agent', () => {
+  // Handed out as the store's own object, a server the agent added changed
+  // the store as well: saving then found nothing new, and wrote nothing.
+  it('are copies, so a change to them reaches the store only through setSecrets', async () => {
+    const store = await storeFor({ baseUrl: 'http://library', listTemplates: async () => [] } as unknown as AgentLibraryClient);
+    await store.setSecrets('a', { personalMcpCredentials: { gmail: { TOKEN: 't' } } });
+
+    const given = store.secretsFor('a');
+    given.personalMcpCredentials!['diary'] = { DIARY_API_TOKEN: 'x' };
+
+    expect(store.secretsFor('a').personalMcpCredentials).toEqual({ gmail: { TOKEN: 't' } });
+  });
+});

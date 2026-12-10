@@ -649,6 +649,9 @@ export class TeamOrchestrator {
     agent.config.personalMcpCredentials[serverId] = credentials;
     // Remove from disabled list so it (re-)starts
     agent.config.disabledPersonalMcpServers = (agent.config.disabledPersonalMcpServers ?? []).filter(id => id !== serverId);
+    // Kept now, not at the next save: a restart before then lost them, and a
+    // server that fails to start must not take what was typed with it.
+    await this.keepSecrets(agent);
     // Force reconnect — user may have updated credentials
     await this.startPersonalMcp(agentName, serverId, credentials, true);
   }

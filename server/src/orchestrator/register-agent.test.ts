@@ -12,6 +12,9 @@ import { MockProvider } from '../providers/mock.js';
 import { HatType } from '../../../packages/core/src/hats/types.js';
 import { closeAllProjectDbs } from '../store/project-db.js';
 import { projectCopy } from '../api/project-agents.js';
+import { LibraryAgentStore } from '../api/library-agent-store.js';
+import { initCatalogue } from '../../../packages/core/src/mcp/catalogue-store.js';
+import type { AgentLibraryClient } from '../../../packages/clients/src/agent-library-client.js';
 
 let dir = '';
 let orch: TeamOrchestrator;
@@ -157,5 +160,42 @@ describe("an agent's credentials", () => {
 
     const again = await restored(state, store);
     expect(again.getAgent('Poppy')?.config.personalMcpCredentials).toEqual(creds);
+  });
+});
+
+describe("credentials added to an agent that already had some", () => {
+  // The agent was given the store's own credentials object on restore, so a
+  // server added later changed the store's copy too: the save saw nothing new
+  // and never wrote the file, and the next restart lost it.
+  it('are written to this machine at once, and survive a restart', async () => {
+    const secretsPath = path.join(dir, 'agent-credentials.json');
+    await writeFile(secretsPath, JSON.stringify({
+      'poppy-1': { personalMcpCredentials: { 'google-gmail-personal': { GOOGLE_GMAIL_ACCESS_TOKEN: 'old-token' } } },
+    }));
+    const client = { baseUrl: 'http://library', listTemplates: async () => [] } as unknown as AgentLibraryClient;
+    const store = new LibraryAgentStore(client, secretsPath);
+    await store.load();
+    orch.setAgentStore(store);
+    const state = path.join(dir, 'team-state.json');
+    await writeFile(state, JSON.stringify({
+      version: 2, savedAt: '2026-01-01', humanName: 'Boss', agentIds: ['poppy-1'],
+      agents: { 'poppy-1': { id: 'poppy-1', identity: { name: 'Poppy', visualDescription: 'x' }, hatType: [HatType.Blue],
+        model: 'mock-model', providerName: 'anthropic', scheduledActionIds: [] } },
+      agentHistories: {}, tasks: [], meetings: [], mcpServers: [],
+    }));
+    await orch.loadState(state, () => provider);
+
+    // Starting the server may fail here; keeping what was entered must not.
+    await initCatalogue(path.join(dir, 'mcp-catalogue.json'));
+    await orch.enablePersonalMcp('Poppy', 'diary', { DIARY_API_TOKEN: 'diary-token' }).catch(() => {});
+
+    const onDisk = JSON.parse(await readFile(secretsPath, 'utf8'));
+    expect(onDisk['poppy-1'].personalMcpCredentials).toEqual({
+      'google-gmail-personal': { GOOGLE_GMAIL_ACCESS_TOKEN: 'old-token' },
+      diary: { DIARY_API_TOKEN: 'diary-token' },
+    });
+    const fresh = new LibraryAgentStore(client, secretsPath);
+    await fresh.load();
+    expect(fresh.secretsFor('poppy-1').personalMcpCredentials?.diary).toEqual({ DIARY_API_TOKEN: 'diary-token' });
   });
 });

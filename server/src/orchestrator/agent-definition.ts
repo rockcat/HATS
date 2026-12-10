@@ -84,7 +84,9 @@ export function configFrom(
     model:                      def.model,
     teamContext:                def.teamContext,
     enabledMcpServers:          def.enabledMcpServers,
-    personalMcpCredentials,
+    // A copy: given the store's own object, a server added to the agent
+    // changed the store too, and the save — finding nothing new — never wrote it.
+    personalMcpCredentials:     personalMcpCredentials && structuredClone(personalMcpCredentials),
     disabledPersonalMcpServers: def.disabledPersonalMcpServers,
     upfrontTools:               def.upfrontTools,
     maxContextTokens:           def.maxContextTokens,
