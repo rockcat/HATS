@@ -52,10 +52,10 @@ function renderMCPCatalogue(catalogue, googleStatus = { authenticated: false }) 
   let html = '';
 
   // Any entry that signs in with the runner's Google account: by token in its
-  // headers, or by the credentials file in its env.
+  // headers, or by the credentials file or refresh token in its env.
   const hasGoogleHttpMcps = sharedCatalogue.some(e =>
     Object.values({ ...e.config?.headers, ...e.config?.env }).some(v =>
-      /\$\{(GOOGLE_ACCESS_TOKEN|GOOGLE_SHARED_ADC)\}/.test(String(v))));
+      /\$\{(GOOGLE_ACCESS_TOKEN|GOOGLE_SHARED_ADC|GOOGLE_SHARED_REFRESH_TOKEN)\}/.test(String(v))));
   if (hasGoogleHttpMcps) {
     if (googleStatus.authenticated) {
       html += `<div class="mcp-google-auth-banner connected">

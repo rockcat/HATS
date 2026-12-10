@@ -1,5 +1,5 @@
 import { MCPCatalogueEntry } from './mcp-catalogue.js';
-import { SHARED_GOOGLE_ADC } from './config.js';
+import { SHARED_GOOGLE_ADC, SHARED_GOOGLE_REFRESH_TOKEN } from './config.js';
 
 // Google's own MCP servers for Analytics and Ads. Both are Python, run with
 // uvx, and both sign in with the runner's own Google account, the one Gmail
@@ -61,5 +61,42 @@ export const GOOGLE_MARKETING_ENTRIES: MCPCatalogueEntry[] = [
       + 'checked until it is confirmed. To turn them off, point GOOGLE_ADS_MCP_TOOLS_CONFIG at a '
       + 'tools_config.yaml with labels: false and assets: false.',
     url: 'https://github.com/googleads/google-ads-mcp',
+  },
+  {
+    // A single Go binary, built from source into the runner image (see the
+    // Dockerfile). It wants a client ID, secret and refresh token rather than
+    // an ADC file, so it is given the runner's own: nobody has to make a
+    // refresh token of their own.
+    id: 'google-keyword-planner',
+    name: 'Google Keyword Planner',
+    description: 'Keyword ideas from seed words or a web page, search volumes, competition, bid ranges and forecasts, from Google Ads Keyword Planner — uses the shared team Google account',
+    category: 'data',
+    users: ['human'],
+    config: {
+      transport: 'stdio', command: 'kwp-mcp', args: [],
+      env: {
+        GOOGLE_ADS_CLIENT_ID: '${GOOGLE_CLIENT_ID}',
+        GOOGLE_ADS_CLIENT_SECRET: '${GOOGLE_CLIENT_SECRET}',
+        GOOGLE_ADS_REFRESH_TOKEN: `\${${SHARED_GOOGLE_REFRESH_TOKEN}}`,
+        GOOGLE_ADS_CUSTOMER_ID: '',
+        GOOGLE_ADS_LOGIN_CUSTOMER_ID: '',
+        GOOGLE_ADS_DEFAULT_LANGUAGE: '',
+        GOOGLE_ADS_DEFAULT_GEO_TARGETS: '',
+      },
+    },
+    envVars: [
+      { name: 'GOOGLE_ADS_CUSTOMER_ID', placeholder: 'required — the Ads account to plan with (123-456-7890), one with billing set up' },
+      { name: 'GOOGLE_ADS_LOGIN_CUSTOMER_ID', placeholder: 'Manager account ID (only if that account is managed by one)' },
+      { name: 'GOOGLE_ADS_DEFAULT_LANGUAGE', placeholder: 'Default language, e.g. en (optional)' },
+      { name: 'GOOGLE_ADS_DEFAULT_GEO_TARGETS', placeholder: 'Default countries, e.g. GB,US (optional)' },
+    ],
+    notes: 'Signs in with the Google account connected in MCP Servers (the Connect button), the same one Google Ads uses, '
+      + 'so there is no refresh token to make. If that account was connected before Ads was added, disconnect and connect '
+      + 'again to grant Google Ads access. In the Google Cloud project that owns GOOGLE_CLIENT_ID, enable the Google Ads API. '
+      + 'Set GOOGLE_ADS_CUSTOMER_ID to an Ads account (not a manager account) with billing set up; the signed-in Google '
+      + 'account must have access to it. The Cloud project needs production (Basic or Standard) Ads API access: '
+      + 'test access cannot read real accounts. Runs in Docker, where the runner image includes it; elsewhere, put a '
+      + 'kwp-mcp binary from the project\'s releases on PATH. Read-only.',
+    url: 'https://github.com/ncosentino/google-keyword-planner-mcp',
   },
 ];

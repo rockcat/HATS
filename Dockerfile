@@ -6,9 +6,9 @@
 # instead re-resolved and audited the whole tree on every edit: three of the
 # build's four minutes.)
 #
-# No system packages: the runner has no native addons. The ones that needed
-# Cairo, Mesa, SDL and a compiler belong to packages/avatar-camera, which is
-# not part of this image.
+# The runner has no native addons. The ones that needed Cairo, Mesa, SDL and a
+# compiler belong to packages/avatar-camera, which is not part of this image.
+# Its only system packages are fonts, for MCP servers that draw text.
 
 # ─── Stage 0: the manifests npm installs from ────────────────────────────────
 #
@@ -56,6 +56,18 @@ COPY scripts/             ./scripts/
 RUN npm run build
 
 
+# ─── Google Keyword Planner MCP server ───────────────────────────────────────
+#
+# A single Go binary. Built here from its source at a pinned release, checked
+# against the commit that release names, rather than downloaded ready-made.
+FROM golang:1.26-bookworm AS keyword-planner
+ARG KWP_TAG=v0.2.0
+ARG KWP_COMMIT=f4a42e40b1e8c5ef4360f373eb8ab9d4cb9c904e
+RUN git clone --depth 1 --branch "$KWP_TAG" https://github.com/ncosentino/google-keyword-planner-mcp /src  && test "$(git -C /src rev-parse HEAD)" = "$KWP_COMMIT"
+WORKDIR /src/go
+RUN --mount=type=cache,target=/root/go/pkg/mod CGO_ENABLED=0 go build -trimpath -o /kwp-mcp .
+
+
 # ─── Stage 3: runner ─────────────────────────────────────────────────────────
 FROM node:24-slim AS runner
 WORKDIR /app
@@ -81,10 +93,16 @@ COPY package.json ./
 # that use no Python server pay nothing beyond these.
 COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /uvx /usr/local/bin/
 
+# The Google Keyword Planner server, built above. The catalogue runs it as kwp-mcp.
+COPY --from=keyword-planner /kwp-mcp /usr/local/bin/kwp-mcp
+
 # Fonts, for MCP servers that draw text into images — the Chart.js server's
-# titles, labels and axes are empty boxes without them. node:slim has none.
+# titles, labels and axes are empty boxes without them. And the system's
+# certificate authorities, for servers that are not Node (which brings its
+# own): the Keyword Planner cannot reach Google over TLS without them.
+# node:slim has neither.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core \
+ && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 # runtime_data/ is always mounted — never bake project data into the image.

@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { BUILTIN_CATALOGUE } from './catalogue-store.js';
 import { envVarName, resolveConfig } from './mcp-catalogue.js';
-import { interpolate, usesSharedGoogleToken, SHARED_GOOGLE_ADC } from './config.js';
+import { interpolate, usesSharedGoogleToken, SHARED_GOOGLE_ADC, SHARED_GOOGLE_REFRESH_TOKEN } from './config.js';
 
 const shipped = JSON.parse(readFileSync(
   fileURLToPath(new URL('../../../../runtime_data/config/mcp-catalogue.json', import.meta.url)), 'utf-8',
@@ -74,5 +74,31 @@ describe('filling in placeholders', () => {
     expect(interpolate('${A:-x}', { A: '' })).toBe('x');
     expect(interpolate('${A:-x}', {})).toBe('x');
     expect(interpolate('Bearer ${T}', {})).toBe('Bearer ');
+  });
+});
+
+describe('Google Keyword Planner in the catalogue', () => {
+  it('signs in with the runner\'s own Google client and refresh token, so nobody makes one', () => {
+    vi.stubEnv('GOOGLE_CLIENT_ID', 'client-id');
+    vi.stubEnv('GOOGLE_CLIENT_SECRET', 'client-secret');
+    vi.stubEnv(SHARED_GOOGLE_REFRESH_TOKEN, 'refresh');
+    vi.stubEnv('GOOGLE_ADS_CUSTOMER_ID', '123-456-7890');
+    try {
+      const config = resolveConfig(entry('google-keyword-planner')!.config);
+      expect(config.transport === 'stdio' && config.env).toMatchObject({
+        GOOGLE_ADS_CLIENT_ID: 'client-id',
+        GOOGLE_ADS_CLIENT_SECRET: 'client-secret',
+        GOOGLE_ADS_REFRESH_TOKEN: 'refresh',
+        GOOGLE_ADS_CUSTOMER_ID: '123-456-7890',
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('asks only for the account to plan with, never for a token', () => {
+    const asked = (entry('google-keyword-planner')?.envVars ?? []).map(v => (typeof v === 'string' ? v : v.name));
+    expect(asked).toContain('GOOGLE_ADS_CUSTOMER_ID');
+    expect(asked.some(n => /TOKEN|SECRET/.test(n))).toBe(false);
   });
 });
