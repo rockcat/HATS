@@ -37,23 +37,36 @@ describe('State Machine', () => {
       // A meeting that ended with no new task leaves the agent waiting.
       expect(transition(AgentState.InDiscussion, 'task_complete')).toBe(AgentState.Waiting);
     });
+
+    it('Idle → Waiting on task_complete', () => {
+      // An agent working from messages, never given a task, can still step back.
+      expect(transition(AgentState.Idle, 'task_complete')).toBe(AgentState.Waiting);
+    });
+
+    it('Idle → WaitingForHelp on blocked', () => {
+      expect(transition(AgentState.Idle, 'blocked')).toBe(AgentState.WaitingForHelp);
+    });
+
+    it('WaitingForHelp → Waiting on task_complete', () => {
+      expect(transition(AgentState.WaitingForHelp, 'task_complete')).toBe(AgentState.Waiting);
+    });
+
+    it('Waiting → Working on human_contact', () => {
+      expect(transition(AgentState.Waiting, 'human_contact')).toBe(AgentState.Working);
+    });
   });
 
   describe('illegal transitions', () => {
-    it('throws on Idle + task_complete', () => {
-      expect(() => transition(AgentState.Idle, 'task_complete')).toThrow();
-    });
-
-    it('throws on Idle + blocked', () => {
-      expect(() => transition(AgentState.Idle, 'blocked')).toThrow();
+    it('throws on Idle + help_received', () => {
+      expect(() => transition(AgentState.Idle, 'help_received')).toThrow();
     });
 
     it('throws on Working + help_received', () => {
       expect(() => transition(AgentState.Working, 'help_received')).toThrow();
     });
 
-    it('throws on WaitingForHelp + task_complete', () => {
-      expect(() => transition(AgentState.WaitingForHelp, 'task_complete')).toThrow();
+    it('throws on Working + human_contact', () => {
+      expect(() => transition(AgentState.Working, 'human_contact')).toThrow();
     });
   });
 });

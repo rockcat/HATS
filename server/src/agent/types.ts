@@ -17,7 +17,9 @@ export type AgentEvent =
   | 'blocked'
   | 'help_received'
   | 'discussion_invited'
-  | 'discussion_ended';
+  | 'discussion_ended'
+  /** The human (or their agenda) wrote: a resting agent takes part again. */
+  | 'human_contact';
 
 export interface AgentIdentity {
   name: string;

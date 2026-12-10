@@ -7,6 +7,10 @@ type Transition = {
 const transitions: Transition = {
   [AgentState.Idle]: {
     task_assigned: AgentState.Working,
+    // Work that came by message rather than as a task ends the same way.
+    task_complete: AgentState.Waiting,
+    blocked: AgentState.WaitingForHelp,
+    discussion_invited: AgentState.InDiscussion,
   },
   [AgentState.Working]: {
     task_complete: AgentState.Waiting,  // done with work → go quiet until woken
@@ -15,11 +19,13 @@ const transitions: Transition = {
   },
   [AgentState.Waiting]: {
     task_assigned: AgentState.Working,
+    human_contact: AgentState.Working,
     discussion_invited: AgentState.InDiscussion,
   },
   [AgentState.WaitingForHelp]: {
     help_received: AgentState.Working,
     discussion_invited: AgentState.InDiscussion,
+    task_complete: AgentState.Waiting,  // stepped back without an answer
   },
   [AgentState.InDiscussion]: {
     discussion_ended: AgentState.Working,

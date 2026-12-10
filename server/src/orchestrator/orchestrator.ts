@@ -4,7 +4,7 @@ import { log } from '../../../packages/core/src/logger.js';
 import { Agent } from '../agent/agent.js';
 import { ExternalAgent, EXTERNAL_PROVIDER } from '../agent/external-agent.js';
 import { IAgent } from '../agent/iagent.js';
-import { AgentConfig } from '../agent/types.js';
+import { AgentConfig, AgentState } from '../agent/types.js';
 import { HatType } from '../../../packages/core/src/hats/types.js';
 import type { PromptMode } from '../../../packages/core/src/prompt/types.js';
 import { getToolsForHat, getAllToolsForHat } from '../../../packages/core/src/tools/definitions.js';
@@ -885,6 +885,7 @@ export class TeamOrchestrator {
       store: this.store,
       deliverToAgent: (name, msg) => this.deliverToAgent(name, msg),
       buildMessage,
+      isResting: (name) => this.findByName(name)?.state === AgentState.Waiting,
     }));
 
     if (!config.externalEndpoint) {

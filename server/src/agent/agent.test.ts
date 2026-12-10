@@ -65,6 +65,29 @@ describe('Agent', () => {
     expect(agent.state).toBe(AgentState.WaitingForHelp);
   });
 
+  it('an agent that never had a task stops reading agent chatter once it steps back', async () => {
+    const provider = new MockProvider({ content: 'Standing by.' });
+    const agent = makeAgent({ provider });
+    agent.receive(makeDirectMessage('Triage the support inbox.', 'human'));
+    await waitForProcessing();
+    agent.markTaskComplete();
+    expect(agent.state).toBe(AgentState.Waiting);
+    const before = provider.calls.length;
+    agent.receive(makeDirectMessage('Standing by.', 'Yuki'));
+    await waitForProcessing();
+    expect(provider.calls.length).toBe(before);
+  });
+
+  it('a message from the human wakes a resting agent', async () => {
+    const agent = makeAgent();
+    agent.receive(makeTaskMessage());
+    await waitForProcessing();
+    agent.markTaskComplete();
+    agent.receive(makeDirectMessage('One more thing.', 'human'));
+    await waitForProcessing();
+    expect(agent.state).toBe(AgentState.Working);
+  });
+
   it('transitions to InDiscussion on meeting invite', async () => {
     const agent = makeAgent();
     agent.receive(makeTaskMessage());

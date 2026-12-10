@@ -293,6 +293,9 @@ export class Agent implements IAgent {
       if (this._state !== AgentState.InDiscussion) {
         this.applyEvent('discussion_invited');
       }
+    } else if (message.from === 'human' && this._state === AgentState.Waiting) {
+      // Without this, replies from agents it then contacts would be dropped.
+      this.applyEvent('human_contact');
     }
 
     // Explicit threadId on the message always wins.

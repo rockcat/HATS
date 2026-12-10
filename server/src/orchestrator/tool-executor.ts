@@ -326,16 +326,13 @@ export async function executeToolCall(ctx: ToolCallContext, agentName: string, c
     case 'disengage_conversation': {
       ctx.findByName(agentName)?.markTaskComplete();
       await ctx.store.append('agent_disengaged', { agent: agentName });
+      // Told as news for the partner's next turn, not a message: a message
+      // would wake the partner just to reply "standing by".
       const partner = ctx.lastSenderByAgent.get(agentName);
       if (partner && partner !== 'human') {
-        const partnerAgent = ctx.findByName(partner);
-        if (partnerAgent) {
-          const note = buildMessage(
-            agentName, partner, 'direct',
-            `I've wrapped up my side of our conversation and stepped back. Feel free to disengage too if you have nothing more to add.`,
-          );
-          ctx.deliverToAgent(partner, note);
-        }
+        ctx.findByName(partner)?.notice(
+          `${agentName} has wrapped up their side of your conversation and stepped back; messages to them will not be read until the human or a new task wakes them.`,
+        );
       }
       return `You have disengaged from the conversation. You are now in a resting state and will not be drawn into further back-and-forth unless assigned a new task or contacted by the human.`;
     }

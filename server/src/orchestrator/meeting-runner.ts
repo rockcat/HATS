@@ -99,6 +99,8 @@ export interface ResponseHandlerContext {
   store: EventStore;
   deliverToAgent(name: string, msg: TeamMessage): void;
   buildMessage(from: string, to: string, type: TeamMessage['type'], content: string, extras?: Partial<TeamMessage>): TeamMessage;
+  /** True once an agent has stepped back (disengaged or finished its task). */
+  isResting?(name: string): boolean;
 }
 
 export function makeResponseHandler(ctx: ResponseHandlerContext) {
@@ -111,7 +113,9 @@ export function makeResponseHandler(ctx: ResponseHandlerContext) {
 
     if (incomingMessage.from === 'human') {
       log.info(`\n\x1b[1m${agentName}\x1b[0m\n${renderMarkdown(response)}`);
-    } else if (incomingMessage.from !== agentName) {
+    } else if (incomingMessage.from !== agentName && !ctx.isResting?.(agentName)) {
+      // A resting agent's sign-off stays in the log: sent on, it would only
+      // draw another "standing by" from the other agent, and so on.
       const replyMsg = ctx.buildMessage(agentName, incomingMessage.from, 'direct', response);
       ctx.deliverToAgent(incomingMessage.from, replyMsg);
     }
