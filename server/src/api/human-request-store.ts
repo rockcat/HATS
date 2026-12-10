@@ -54,6 +54,17 @@ export class HumanRequestStore {
     await this.save();
   }
 
+  /** Note another agent waiting on the same answer. */
+  async addWaiting(id: string, agentName: string): Promise<HumanRequest | undefined> {
+    const request = this.requests.get(id);
+    if (!request) return undefined;
+    if (request.agentName !== agentName && !request.alsoWaiting?.includes(agentName)) {
+      request.alsoWaiting = [...(request.alsoWaiting ?? []), agentName];
+      await this.save();
+    }
+    return request;
+  }
+
   async respond(id: string, response: string): Promise<HumanRequest | undefined> {
     const request = this.requests.get(id);
     if (!request) return undefined;

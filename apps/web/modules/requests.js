@@ -221,7 +221,7 @@ export function renderRequests(requests) {
     const msgHtml = window.marked ? window.marked.parse(req.message) : esc(req.message);
     item.innerHTML = `
       <div class="request-header">
-        <span class="request-agent">${esc(req.agentName)}</span>
+        <span class="request-agent">${esc([req.agentName, ...(req.alsoWaiting ?? [])].join(', '))}</span>
         ${statusBadge(req)}
         <span class="request-ticket-slot"></span>
         <span class="request-time">${timeStr}</span>

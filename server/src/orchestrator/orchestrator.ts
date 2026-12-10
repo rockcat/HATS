@@ -39,7 +39,7 @@ import {
   createTask as createTaskFn,
   resolveAgentPath as resolveAgentPathFn,
 } from './orchestrator-helpers.js';
-import { buildToolExecutor, ToolCallContext } from './tool-executor.js';
+import { buildToolExecutor, ToolCallContext, type EscalationCheck } from './tool-executor.js';
 import { EmailAllowlistStore } from '../api/email-allowlist-store.js';
 import { AgendaStore } from '../api/agenda-store.js';
 import { AgendaRunner, type RunOutcome } from './agenda-runner.js';
@@ -108,6 +108,7 @@ export class TeamOrchestrator {
   private onMeetingTurnPaced: ((meetingId: string, participant: string) => Promise<void>) | null = null;
   /** Mutable ref so the store can be set/replaced after agents are registered. */
   private emailAllowlistRef: { store: EmailAllowlistStore | null } = { store: null };
+  private escalationCheckRef: { check: EscalationCheck | null } = { check: null };
   /** Per-agent personal MCP registries, keyed by lowercase agent name. */
   private personalMcpByAgent = new Map<string, MCPRegistry>();
   private agendaStoreRef: { store: AgendaStore | null } = { store: null };
@@ -625,6 +626,11 @@ export class TeamOrchestrator {
 
   setMeetingTurnPacer(fn: NonNullable<typeof this.onMeetingTurnPaced>): void {
     this.onMeetingTurnPaced = fn;
+  }
+
+  /** Stops an agent raising a request the human already has. */
+  setEscalationCheck(check: EscalationCheck | null): void {
+    this.escalationCheckRef.check = check;
   }
 
   setEmailAllowlistStore(store: EmailAllowlistStore | null): void {
@@ -1442,6 +1448,7 @@ export class TeamOrchestrator {
       scheduledMeetingStore: this.scheduledMeetingStore,
       onHumanEscalation: this.onHumanEscalation,
       emailAllowlistRef: this.emailAllowlistRef,
+      escalationCheckRef: this.escalationCheckRef,
       getPersonalMcp: (agentName) => this.personalMcpByAgent.get(agentName.toLowerCase()) ?? null,
       getDeviceTools: () => this.deviceTools,
       isKanbanTool: (name: string) => this.isKanbanTool(name),

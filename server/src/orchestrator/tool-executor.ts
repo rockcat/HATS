@@ -26,6 +26,9 @@ function braveThrottle(): Promise<void> {
   return slot;
 }
 
+/** See ToolExecutorContext.escalationCheckRef. */
+export type EscalationCheck = (agentName: string, message: string) => Promise<string | null>;
+
 export interface ToolCallContext {
   store: EventStore;
   /** Always call this — do NOT capture the value at context-creation time. */
@@ -39,6 +42,11 @@ export interface ToolCallContext {
   onHumanEscalation: ((from: string, message: string, urgency: string) => void) | null;
   /** Mutable wrapper so the store reference stays live after context creation. */
   emailAllowlistRef: { store: EmailAllowlistStore | null };
+  /**
+   * Looks for a pending request asking much the same thing. Returns the reply
+   * for the agent when there is one, so no second request is raised.
+   */
+  escalationCheckRef: { check: EscalationCheck | null };
   /** Returns the personal MCPRegistry for the given agent, or null if they have none. */
   getPersonalMcp(agentName: string): MCPRegistry | null;
   /** Tools that run on the user's device. Null when nothing is connected. */
@@ -281,6 +289,8 @@ export async function executeToolCall(ctx: ToolCallContext, agentName: string, c
     case 'escalate_to_human': {
       const { message, urgency, files } = call.arguments as { message: string; urgency: 'low' | 'high'; files?: unknown };
       ctx.findByName(agentName)?.markBlocked();
+      const already = await ctx.escalationCheckRef?.check?.(agentName, message ?? '');
+      if (already) return already;
       await ctx.store.append('escalation', { from: agentName, urgency, message, files: requestFiles(files, message ?? '') });
       ctx.onHumanEscalation?.(agentName, message, urgency);
       return `Escalation raised. Waiting for human response.`;

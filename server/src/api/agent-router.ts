@@ -4,6 +4,7 @@ import * as path from 'path';
 import { TeamOrchestrator } from '../orchestrator/orchestrator.js';
 import { HumanRequest } from '../orchestrator/types.js';
 import { HumanRequestStore } from './human-request-store.js';
+import { requestWaiters } from './similar-request.js';
 import { StoredEvent } from '../store/event-store.js';
 import { Board } from '../mcp/kanban/types.js';
 import { MCPCatalogueEntry, isAgentMcp } from '../../../packages/core/src/mcp/mcp-catalogue.js';
@@ -114,6 +115,20 @@ export class AgentRouter {
   private async ticketProblem(ticketId: string | undefined): Promise<string | null> {
     const ticket = ticketId ? await this.deps.getOrchestrator().findTicket(ticketId) : undefined;
     return ticketScheduleProblem(ticketId, ticket);
+  }
+
+  /**
+   * Pass the human's word on a request to every agent waiting on it, and
+   * move each one's ticket back to in progress.
+   */
+  private async tellWaiters(request: HumanRequest, content: string): Promise<void> {
+    const orch = this.deps.getOrchestrator();
+    for (const name of requestWaiters(request)) {
+      await orch.humanReply(name, content);
+      const own = this.deps.agentTicketMap.get(orch.agentIdForName(name) ?? name);
+      const ticketId = name === request.agentName ? request.relatedTicketId ?? own : own;
+      if (ticketId) this.deps.updateKanbanColumn(ticketId, 'in_progress').catch(() => {});
+    }
   }
 
   private async returnTicketsToBacklog(name: string): Promise<void> {
@@ -644,10 +659,7 @@ export class AgentRouter {
         + 'Carry on without an answer: use your own judgement, state the assumption you '
         + 'are making, and do not escalate the same question again. If you genuinely '
         + 'cannot proceed, say so and stop rather than waiting.';
-      await orch.humanReply(request.agentName, replyContent);
-
-      const ticketId = request.relatedTicketId ?? agentTicketMap.get(orch.agentIdForName(request.agentName) ?? request.agentName);
-      if (ticketId) this.deps.updateKanbanColumn(ticketId, 'in_progress').catch(() => {});
+      await this.tellWaiters(request, replyContent);
       sseBroadcast({ type: 'requests_update', requests: this.deps.buildRequestsList() });
       sseBroadcast({ type: 'agent_update',   agents:   this.deps.buildAgentStatuses() });
       json(res, 200, { ok: true });
@@ -669,9 +681,7 @@ export class AgentRouter {
           `About a problem with one of your scheduled tasks — ${request.message}\n\nThe human says: ${response.trim()}`);
       } else {
         const replyContent = `You asked: "${request.message}"\n\nHuman's answer: ${response.trim()}\n\nNow continue your work based on this answer.`;
-        await orch.humanReply(request.agentName, replyContent);
-        const ticketId = request.relatedTicketId ?? agentTicketMap.get(orch.agentIdForName(request.agentName) ?? request.agentName);
-        if (ticketId) this.deps.updateKanbanColumn(ticketId, 'in_progress').catch(() => {});
+        await this.tellWaiters(request, replyContent);
       }
       sseBroadcast({ type: 'requests_update', requests: this.deps.buildRequestsList() });
       sseBroadcast({ type: 'agent_update',   agents:   this.deps.buildAgentStatuses() });

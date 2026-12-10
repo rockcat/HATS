@@ -50,6 +50,8 @@ export interface HumanRequest {
    * scheduled tasks, not asked by the agent, so the agent is not waiting on it.
    */
   kind?: 'schedule_problem';
+  /** Other agents that escalated much the same thing; they get the answer too. */
+  alsoWaiting?: string[];
   response?: string;
   createdAt: string;
   answeredAt?: string;

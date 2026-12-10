@@ -21,6 +21,7 @@ import { AgentTransferRouter } from './agent-transfer-router.js';
 import { handleCLICommand } from './cli-handler.js';
 import { buildAgentStatuses, readBody, readBodyBuffer } from './api-utils.js';
 import { HumanRequestStore } from './human-request-store.js';
+import { checkEscalation } from './similar-request.js';
 import { EmailAllowlistStore } from './email-allowlist-store.js';
 import { EmailAllowlistRouter } from './email-allowlist-router.js';
 import { MCPCatalogueRouter } from './mcp-catalogue-router.js';
@@ -509,6 +510,7 @@ export class APIServer {
     await this.humanRequestStore.load();
     await this.emailAllowlistStore.load();
     this.orchestrator.setEmailAllowlistStore(this.emailAllowlistStore);
+    this.orchestrator.setEscalationCheck((agent, message) => checkEscalation(this.humanRequestStore, agent, message));
     this.orchestrator.setTicketCommentHandler(
       (agentName, text) => this.kanbanManager.addComment(
         this.agentTicketMap.get(this.orchestrator.agentIdForName(agentName) ?? agentName) ?? '',
