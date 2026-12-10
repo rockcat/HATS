@@ -45,6 +45,12 @@ export const interpolate = (value: string, vars: Record<string, string | undefin
 export const SHARED_GOOGLE_TOKEN = 'GOOGLE_ACCESS_TOKEN';
 
 /**
+ * The path of the runner's own Google sign-in written as an Application
+ * Default Credentials file, as local servers' env values name it.
+ */
+export const SHARED_GOOGLE_ADC = 'GOOGLE_SHARED_ADC';
+
+/**
  * Whether a server signs in with the runner's shared Google account, so it
  * has to reconnect when that token is refreshed.
  */

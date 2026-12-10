@@ -1,6 +1,6 @@
 import os from 'os';
 import path from 'path';
-import { MCPServerConfig, interpolateHeaders } from './config.js';
+import { MCPServerConfig, interpolate, interpolateHeaders } from './config.js';
 import { expandBuiltin } from './builtin-server.js';
 import { platformCommand } from './saved-config.js';
 
@@ -109,10 +109,12 @@ export function resolveConfig(config: MCPServerConfig, projectDir?: string | nul
       .replace(/\{AGENT_DIR\}/g, projectDir ?? process.cwd())
       .replace(/\{PROJECT_DIR\}/g, projectDir ?? process.cwd());
 
+  // A value may name another setting, e.g. ${GOOGLE_SHARED_ADC}, the runner's
+  // own Google sign-in as a credentials file.
   const resolved: Record<string, string> = {};
   for (const [k, configVal] of Object.entries(config.env ?? {})) {
     const raw = process.env[k] ?? (configVal as string) ?? '';
-    resolved[k] = expandPlaceholders(raw);
+    resolved[k] = interpolate(expandPlaceholders(raw), process.env as Record<string, string>);
   }
 
   const resolvedConfig = {

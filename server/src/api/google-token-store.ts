@@ -1,5 +1,7 @@
-import { readFile, writeFile } from 'fs/promises';
+import { readFile, writeFile, rm } from 'fs/promises';
+import { dirname, join } from 'path';
 import { log } from '../../../packages/core/src/logger.js';
+import { SHARED_GOOGLE_ADC } from '../../../packages/core/src/mcp/config.js';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
@@ -12,7 +14,20 @@ export const GOOGLE_OAUTH_SCOPES = [
   // For the Google Analytics server. An account connected before this was
   // added has to connect again to grant it.
   'https://www.googleapis.com/auth/analytics.readonly',
+  // For the Google Ads server, which has no narrower scope.
+  'https://www.googleapis.com/auth/adwords',
 ].join(' ');
+
+/**
+ * The shared sign-in as an Application Default Credentials file, for servers
+ * that read only that (Google Ads). It holds the refresh token, so the server
+ * refreshes on its own and never needs reconnecting.
+ */
+export function adcFileContents(clientId: string, clientSecret: string, refreshToken: string): string {
+  return JSON.stringify({
+    type: 'authorized_user', client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken,
+  }, null, 2);
+}
 
 /** Single env var name injected into process.env for all Google HTTP MCPs. */
 export const GOOGLE_TOKEN_ENV_VAR = 'GOOGLE_ACCESS_TOKEN';
@@ -25,10 +40,15 @@ interface StoredTokens {
 
 export class GoogleTokenStore {
   private filePath: string;
+  private adcPath: string;
   private tokens: StoredTokens | null = null;
 
   constructor(filePath: string) {
     this.filePath = filePath;
+    this.adcPath  = join(dirname(filePath), 'google-adc.json');
+    // Set before any sign-in, so a server started first finds the file once
+    // the account is connected.
+    process.env[SHARED_GOOGLE_ADC] = this.adcPath;
   }
 
   async load(): Promise<void> {
@@ -39,6 +59,20 @@ export class GoogleTokenStore {
         this.tokens = parsed as StoredTokens;
       }
     } catch { /* no tokens yet */ }
+    await this.writeAdc();
+  }
+
+  /** Write the ADC file for the current sign-in, if there is one. */
+  private async writeAdc(): Promise<void> {
+    const clientId     = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    if (!clientId || !clientSecret || !this.tokens?.refreshToken) return;
+    try {
+      await writeFile(this.adcPath, adcFileContents(clientId, clientSecret, this.tokens.refreshToken),
+        { encoding: 'utf-8', mode: 0o600 });
+    } catch (err) {
+      log.warn('[GoogleAuth] Could not write the ADC file:', (err as Error).message);
+    }
   }
 
   isAuthenticated(): boolean {
@@ -55,6 +89,7 @@ export class GoogleTokenStore {
     this.tokens = { accessToken, refreshToken, expiresAt: Date.now() + expiresInSeconds * 1000 };
     await writeFile(this.filePath, JSON.stringify(this.tokens, null, 2), 'utf-8');
     process.env[GOOGLE_TOKEN_ENV_VAR] = accessToken;
+    await this.writeAdc();
   }
 
   /** Refresh token if needed and update process.env. */
@@ -71,6 +106,7 @@ export class GoogleTokenStore {
     this.tokens = null;
     delete process.env[GOOGLE_TOKEN_ENV_VAR];
     try { await writeFile(this.filePath, '{}', 'utf-8'); } catch { /* ignore */ }
+    await rm(this.adcPath, { force: true }).catch(() => {});
   }
 
   private async refresh(): Promise<string | null> {

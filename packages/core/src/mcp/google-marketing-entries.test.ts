@@ -1,9 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { BUILTIN_CATALOGUE } from './catalogue-store.js';
-import { envVarName } from './mcp-catalogue.js';
-import { interpolate, usesSharedGoogleToken } from './config.js';
+import { envVarName, resolveConfig } from './mcp-catalogue.js';
+import { interpolate, usesSharedGoogleToken, SHARED_GOOGLE_ADC } from './config.js';
 
 const shipped = JSON.parse(readFileSync(
   fileURLToPath(new URL('../../../../runtime_data/config/mcp-catalogue.json', import.meta.url)), 'utf-8',
@@ -32,12 +32,31 @@ describe('Google Analytics in the catalogue', () => {
 });
 
 describe('Google Ads in the catalogue', () => {
-  it('runs with uvx and Application Default Credentials', () => {
+  it('runs with uvx, signed in with the runner\'s Google account as an ADC file', () => {
     const config = entry('google-ads')?.config;
     expect(config?.transport === 'stdio' ? config.command : '').toBe('uvx');
+    const env = config?.transport === 'stdio' ? config.env ?? {} : {};
+    expect(env.GOOGLE_APPLICATION_CREDENTIALS).toBe(`\${${SHARED_GOOGLE_ADC}}`);
+    // Only what no sign-in can supply is asked for.
     expect(entry('google-ads')?.envVars?.map(envVarName))
-      .toEqual(['GOOGLE_APPLICATION_CREDENTIALS', 'GOOGLE_CLOUD_PROJECT']);
-    expect(shipped.some(e => e.id === 'google-ads')).toBe(true);
+      .toEqual(['GOOGLE_ADS_DEVELOPER_TOKEN', 'GOOGLE_ADS_LOGIN_CUSTOMER_ID']);
+  });
+
+  it('points at the file the runner wrote, once resolved', () => {
+    vi.stubEnv(SHARED_GOOGLE_ADC, '/data/google-adc.json');
+    vi.stubEnv('GOOGLE_APPLICATION_CREDENTIALS', undefined);
+    try {
+      const resolved = resolveConfig(entry('google-ads')!.config);
+      const env = resolved.transport === 'stdio' ? resolved.env ?? {} : {};
+      expect(env.GOOGLE_APPLICATION_CREDENTIALS).toBe('/data/google-adc.json');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('matches the shipped catalogue', () => {
+    const ads = shipped.find(e => e.id === 'google-ads') as { config?: { env?: Record<string, string> } } | undefined;
+    expect(ads?.config?.env?.GOOGLE_APPLICATION_CREDENTIALS).toBe(`\${${SHARED_GOOGLE_ADC}}`);
   });
 });
 
