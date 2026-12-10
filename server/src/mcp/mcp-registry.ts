@@ -1,5 +1,6 @@
 import { MCPClient, MCPServerDef } from './mcp-client.js';
 import { ToolDefinition } from '../providers/types.js';
+import type { ImageSaver } from './tool-images.js';
 
 /**
  * Holds all MCP server connections for a team.
@@ -78,10 +79,10 @@ export class MCPRegistry {
   }
 
   /** Route a namespaced tool call to the correct MCP server. */
-  async callTool(toolName: string, args: Record<string, unknown>): Promise<string> {
+  async callTool(toolName: string, args: Record<string, unknown>, saveImage?: ImageSaver): Promise<string> {
     const client = Array.from(this.clients.values()).find((c) => c.isMCPTool(toolName));
     if (!client) throw new Error(`No MCP server handles tool "${toolName}"`);
-    return client.callTool(toolName, args);
+    return client.callTool(toolName, args, saveImage);
   }
 
   async callToolRaw(toolName: string, args: Record<string, unknown>): Promise<unknown> {

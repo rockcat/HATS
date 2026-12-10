@@ -1,6 +1,7 @@
 import * as path from 'path';
 import { readFile, writeFile, mkdir, readdir } from 'fs/promises';
 import { MCPRegistry } from '../mcp/mcp-registry.js';
+import { projectImageSaver } from '../mcp/tool-images.js';
 import type { DeviceToolBridge } from '../device/device-tool-bridge.js';
 import { EventStore } from '../store/event-store.js';
 import { ToolCall, type ToolOutcome } from '../providers/types.js';
@@ -231,11 +232,14 @@ export function buildToolExecutor(ctx: ToolCallContext, mcp: MCPRegistry) {
           process.stdout.write(suppressed);
           result = `[no-email mode] Email suppressed — would have called ${call.name.replace(/^mcp__[^_]+__/, '')} with the provided arguments.`;
         // Personal MCP takes precedence over shared for the same tool name
-        } else if (personalMcp && personalMcp.isMCPTool(call.name)) {
-          result = await personalMcp.callTool(call.name, call.arguments);
         } else {
-          const callArgs = injectKanbanThreadId(call.name, call.arguments, ctx.getAgentThreadKey?.(agentName)) ?? {};
-          result = await mcp.callTool(call.name, callArgs);
+          const saveImage = projectImageSaver(() => ctx.getProjectDir(), call.name);
+          if (personalMcp && personalMcp.isMCPTool(call.name)) {
+            result = await personalMcp.callTool(call.name, call.arguments, saveImage);
+          } else {
+            const callArgs = injectKanbanThreadId(call.name, call.arguments, ctx.getAgentThreadKey?.(agentName)) ?? {};
+            result = await mcp.callTool(call.name, callArgs, saveImage);
+          }
         }
       } else {
         result = await executeToolCall(ctx, agentName, call);
