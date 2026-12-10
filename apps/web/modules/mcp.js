@@ -1,6 +1,7 @@
 // ── MCP Catalogue (view + editor) ─────────────────────────────────────────────
 
 import { esc } from './utils.js';
+import { notify } from './notice.js';
 import { focusSettingOnOpen } from './settings-env.js';
 import { formatEnvLines, parseEnvLines } from './mcp-entry-env.js';
 
@@ -497,6 +498,7 @@ export function initMCPEditor() {
       }).then(r => r.json());
       if (res.error) { errEl.textContent = res.error; return; }
       _mcpEditorSelected = entry.id;
+      notify(`${entry.name} ${isNew ? 'added' : 'saved'}.`);
       await fetchAndRenderEditorList();
       fetchMCPCatalogue();
     } catch { errEl.textContent = 'Save failed.'; }

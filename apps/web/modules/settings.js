@@ -1,6 +1,7 @@
 // ── Settings section ────────────────────────────────────────────────────────────
 
 import { esc } from './utils.js';
+import { notify } from './notice.js';
 import { setToolCallDetail, toolCallDetail } from './agent-detail.js';
 import { resetProvidersCache, refreshProviderModels, loadProviders } from './providers.js';
 import { resetPricingCache } from './pricing.js';
@@ -467,16 +468,19 @@ export function saveSettings() {
       if (res.error) {
         msg.textContent = res.error;
         msg.className   = 'settings-msg settings-msg--error';
+        notify(`Settings not saved: ${res.error}`, 'error');
       } else {
         // An added setting is drawn as a field of its own from now on.
         if (added) openSettings();
         msg.textContent = 'Saved.';
         msg.className   = 'settings-msg settings-msg--ok';
+        notify('Settings saved.');
       }
     })
     .catch(() => {
       msg.textContent = 'Save failed.';
       msg.className   = 'settings-msg settings-msg--error';
+      notify('Settings not saved.', 'error');
     })
     .finally(() => { saveBtn.disabled = false; });
 }

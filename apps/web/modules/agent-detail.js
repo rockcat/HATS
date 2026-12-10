@@ -1,6 +1,7 @@
 // ── Agent detail drawer ───────────────────────────────────────────────────────
 
 import { esc, mdSafe, truncate } from './utils.js';
+import { notify } from './notice.js';
 import { loadAgentMemory } from './agent-memory.js';
 import { hat, hatLabel } from './hat.js';
 import { state, agentConfigs } from './state.js';
@@ -284,6 +285,7 @@ export function buildPersonalMcpEntry(agentName, entry) {
       });
       if (!res.ok) throw new Error(await res.text());
       saveBtn.textContent = 'Saved!';
+      notify(`${entry.name ?? entry.id} saved for ${agentName}.`);
       entry.active = true;
       disableBtn.hidden = false;
       setTimeout(() => { saveBtn.textContent = 'Update'; saveBtn.disabled = false; }, 1500);
@@ -452,9 +454,16 @@ export function initAgentDetail() {
           body: JSON.stringify({ servers }),
         }));
       }
-      await Promise.all(tasks);
+      // fetch resolves on a refused save too: look at each answer.
+      const results = await Promise.all(tasks);
+      const refused = results.filter(r => r instanceof Response && !r.ok).length;
+      if (refused) throw new Error(`${refused} change${refused > 1 ? 's' : ''} not saved`);
       btn.textContent = '✓';
-    } catch { btn.textContent = '✗'; }
+      notify(`${activeDetailAgent}'s settings saved.`);
+    } catch (err) {
+      btn.textContent = '✗';
+      notify(`${activeDetailAgent}'s settings were not saved: ${err.message}`, 'error');
+    }
     setTimeout(() => { btn.textContent = 'Apply'; btn.disabled = false; }, 1500);
   });
 }
