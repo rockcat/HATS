@@ -45,6 +45,12 @@ describe('the condensed prompt', () => {
     expect(condensed).toContain('write_file');
   });
 
+  it('keeps a custom specialisation as a rule', () => {
+    const { condensed } = generateSystemPrompt(contextFor([HatType.Blue], { specialisation: 'Grant applications for arts charities' }));
+    expect(condensed).toContain('You are Poppy.');
+    expect(condensed).toContain('- Your specialisation: Grant applications for arts charities');
+  });
+
   it('leaves out the board when the agent has none, and the team when there is none', () => {
     const { condensed } = generateSystemPrompt(contextFor([HatType.Blue], { hasTicketing: false }));
     expect(condensed).not.toContain('list_tickets');

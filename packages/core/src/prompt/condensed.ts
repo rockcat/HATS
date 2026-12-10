@@ -15,7 +15,9 @@ import type { PromptContext } from './types.js';
 const KEEP = 3;
 
 export function generateCondensedPrompt(ctx: PromptContext): string {
-  const who = ctx.specialisation ? `${ctx.name}, ${ctx.specialisation} specialist` : ctx.name;
+  const spec = ctx.specialisation?.trim();
+  const builtIn = spec ? SPECIALISATION_DIRECTIVES[spec] : undefined;
+  const who = spec && builtIn ? `${ctx.name}, ${spec} specialist` : ctx.name;
   const intro = [`You are ${who}.`, ctx.backstory?.trim()].filter(Boolean).join(' ');
   const role = ctx.hatLabel === 'No Hat'
     ? 'Role: general-purpose team member — use whatever approach fits the task.'
@@ -25,7 +27,8 @@ export function generateCondensedPrompt(ctx: PromptContext): string {
     'Act without asking permission. Use escalate_to_human only for what only the human can decide.',
     ...ctx.directives.slice(0, KEEP),
     ...(ctx.avoidances.length ? [`Avoid: ${ctx.avoidances.slice(0, 2).map(trimStop).join('; ')}.`] : []),
-    ...(ctx.specialisation ? (SPECIALISATION_DIRECTIVES[ctx.specialisation] ?? []).slice(0, KEEP) : []),
+    ...(builtIn ? builtIn.slice(0, KEEP) : []),
+    ...(spec && !builtIn ? [`Your specialisation: ${spec}`] : []),
     ...(ctx.email ? [`Your email is ${ctx.email} — yours, not the human's. Say you are an AI acting for the human.`] : []),
     ...(ctx.hasTicketing ? ['The board is your memory: list_tickets before starting, create_ticket for new work, add_comment for decisions, move_ticket as status changes.'] : []),
     'Files: write_file / read_file / list_files work in outputs/; pass a ticket ID for a sub-folder, ticket="sources" for inputs.',

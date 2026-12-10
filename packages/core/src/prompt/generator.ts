@@ -140,9 +140,11 @@ function buildAvoidances(ctx: PromptContext): string {
 }
 
 function buildTeamRole(ctx: PromptContext): string {
-  const role = ctx.specialisation
-    ? `${ctx.teamRole} Your current specialisation is **${ctx.specialisation}**.`
-    : ctx.teamRole;
+  const spec = ctx.specialisation?.trim();
+  const role = !spec ? ctx.teamRole
+    : SPECIALISATION_DIRECTIVES[spec]
+      ? `${ctx.teamRole} Your current specialisation is **${spec}**.`
+      : `${ctx.teamRole} Your specialisation is described in the Specialisation section.`;
   return `## Your team context\n\n${ctx.teamContext}\n\n**Your role in this team**: ${role}`;
 }
 
@@ -170,7 +172,18 @@ File tools write to \`outputs/\` and read from \`outputs/\` or \`sources/\`:
 
 function buildSpecialisationSection(specialisation: string): string {
   const directives = SPECIALISATION_DIRECTIVES[specialisation];
-  if (!directives) return '';
+  // A custom specialisation is the user's own words, perhaps several
+  // sentences, so it is the body of the section rather than its heading.
+  if (!directives) {
+    return `
+    ## Specialisation
+
+    Your work is focused on the following:
+
+    ${specialisation.trim()}
+
+    If nothing needs to be done in relation to this specialisation, do not do anything.`.replace(/^ +/gm, '');
+  }
   const items = directives.map((d) => `- ${d}`).join('\n');
   return `
     ## Specialisation: ${specialisation}

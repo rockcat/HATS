@@ -66,6 +66,16 @@ describe('generateSystemPrompt', () => {
     expect(result.text).toContain('Your current specialisation is **Finance**');
   });
 
+  it('includes a custom specialisation as its own section', () => {
+    const custom = 'Grant applications for arts charities.\nKnows the funders well.';
+    const ctx: PromptContext = { ...baseContext, teamContext: 'Team Alpha.', specialisation: custom };
+    const result = generateSystemPrompt(ctx);
+    expect(result.sections.specialisation).toContain('Grant applications for arts charities.');
+    expect(result.sections.specialisation).toContain('Knows the funders well.');
+    expect(result.text).toContain('## Specialisation');
+    expect(result.sections.teamRole).toContain('described in the Specialisation section');
+  });
+
   it('does not mention specialisation in team role when not set', () => {
     const ctx: PromptContext = { ...baseContext, teamContext: 'Team Alpha.' };
     const result = generateSystemPrompt(ctx);
