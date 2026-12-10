@@ -92,7 +92,7 @@
   {
     "id": "chartjs",
     "name": "Charts (Chart.js)",
-    "description": "Draw bar, line, pie, doughnut, radar, scatter and bubble charts from data — saved as PNG in outputs/images/ and shown in chat",
+    "description": "Draw bar, line, pie, doughnut, radar, scatter and bubble charts from data — as a picture or an interactive chart, shown in chat and kept in outputs/",
     "category": "data",
     "users": [
       "human"
@@ -105,7 +105,7 @@
         "@ax-crew/chartjs-mcp-server"
       ]
     },
-    "notes": "One tool, generateChart, taking a full Chart.js v4 configuration. The runner saves the PNG it returns to outputs/images/ and the agent can show it in a message. Leave saveToFile off: the runner does the saving.",
+    "notes": "One tool, generateChart, taking a full Chart.js v4 configuration. A PNG is saved to outputs/images/. An HTML chart is kept as its configuration in outputs/charts/ and drawn by the dashboard, interactive, without running the tool's script. Either way the agent is told how to show it in a message. Leave saveToFile off: the runner does the saving.",
     "url": "https://github.com/ax-crew/chartjs-mcp-server"
   },
   {

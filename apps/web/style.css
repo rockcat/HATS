@@ -4454,3 +4454,17 @@ img[src^="/api/project/file?path="]:not(.file-viewer-img) {
   background: #fff;
   cursor: zoom-in;
 }
+
+/* A chart an agent shows in a message, drawn by the dashboard from its saved configuration. */
+.md-chart {
+  position: relative;
+  height: 320px;
+  max-width: 720px;
+  margin: 6px 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: #fff;
+  color: #444;
+  font-size: 12px;
+}
+.file-viewer-chart { height: 60vh; max-width: none; margin: 16px; }

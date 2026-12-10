@@ -59,3 +59,10 @@ describe('telling text from binary', () => {
     expect(looksLikeText(long)).toBe(true);
   });
 });
+
+describe('charts', () => {
+  it('draws a saved chart rather than showing its JSON', () => {
+    expect(viewerKind('outputs/charts/sales.chart.json')).toBe('chart');
+    expect(viewerKind('outputs/sales.json')).toBe('json');
+  });
+});

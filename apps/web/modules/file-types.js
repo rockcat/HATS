@@ -58,6 +58,8 @@ function parts(name) {
  */
 export function viewerKind(name) {
   const { base, ext } = parts(name);
+  // A chart saved from a chart tool: drawn, not shown as JSON.
+  if (base.endsWith('.chart.json')) return 'chart';
   if (BY_EXT.has(ext)) return BY_EXT.get(ext);
   if (TEXT_NAMES.includes(base.replace(/\.[^.]*$/, '')) || TEXT_NAMES.includes(base)) return 'text';
   if (BINARY.includes(ext)) return null;

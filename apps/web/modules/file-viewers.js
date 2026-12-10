@@ -10,6 +10,8 @@
 import { esc } from './utils.js';
 import { parseCsv } from './csv.js';
 import { htmlForPreview, SANDBOX } from './html-preview.js';
+import { libraryGlobal } from './library-global.js';
+import { drawChart } from './chart-embed.js';
 
 const TABLE_ROWS = 500;
 
@@ -41,21 +43,6 @@ function sandboxed(el, html, title) {
   frame.srcdoc = htmlForPreview(html);
 }
 
-const loading = new Map();
-/** Load a script the runner serves once, and give back the global it sets. */
-function libraryGlobal(src, global) {
-  if (window[global]) return Promise.resolve(window[global]);
-  if (!loading.has(src)) {
-    loading.set(src, new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = src;
-      s.onload = () => window[global] ? resolve(window[global]) : reject(new Error(`${global} did not load`));
-      s.onerror = () => { loading.delete(src); reject(new Error(`Could not load ${src}`)); };
-      document.head.appendChild(s);
-    }));
-  }
-  return loading.get(src);
-}
 
 // ── HTML: still by default, scripts on request, source a click away ─────────
 
@@ -155,6 +142,13 @@ export const VIEWERS = {
   tsv: {
     need: 'text',
     render: (el, { text }) => { const { rows, total } = parseCsv(text, TABLE_ROWS + 1, '\t'); el.innerHTML = tableHtml(rows, total); },
+  },
+  chart: {
+    need: 'text',
+    render: (el, { text }) => {
+      el.innerHTML = '<div class="md-chart file-viewer-chart"></div>';
+      drawChart(el.firstElementChild, text);
+    },
   },
   json: {
     need: 'text',

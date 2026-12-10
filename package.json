@@ -67,6 +67,7 @@
     "@pixiv/three-vrm": "^3.5.4",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "chart.js": "^4.6.3",
     "fflate": "^0.8.2",
     "js-yaml": "^4.3.2",
     "mammoth": "^1.13.1",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { projectImageHref, projectPathOf } from './project-images.js';
+import { projectImageHref, projectPathOf, chartPlaceholder } from './project-images.js';
 
 describe('projectImageHref', () => {
   it('serves a project path from the runner', () => {
@@ -29,5 +29,19 @@ describe('projectPathOf', () => {
 
   it('is null for anything else', () => {
     expect(projectPathOf('/assets/logo.png')).toBeNull();
+  });
+});
+
+describe('chartPlaceholder', () => {
+  it('turns a saved chart into a box the dashboard draws in', () => {
+    const html = chartPlaceholder('/api/project/file?path=outputs%2Fcharts%2Fa.chart.json', 'Sales "Q1"');
+    expect(html).toContain('class="md-chart"');
+    expect(html).toContain('data-chart-src="/api/project/file?path=outputs%2Fcharts%2Fa.chart.json"');
+    expect(html).toContain('aria-label="Sales &quot;Q1&quot;"');
+  });
+
+  it('leaves ordinary images to the usual renderer', () => {
+    expect(chartPlaceholder('/api/project/file?path=outputs%2Fimages%2Fa.png', 'x')).toBeNull();
+    expect(chartPlaceholder('https://example.com/a.chart.json', 'x')).toBeNull();
   });
 });
