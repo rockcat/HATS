@@ -67,10 +67,29 @@ components:
         tags: { type: array, items: { type: string } }
         blockedBy: { type: array, items: { type: string } }
         longRunning: { type: boolean }
+        epicId: { type: string, description: The epic it belongs to, examples: [EPIC-001] }
         closedReason: { type: string, enum: [completed, cancelled] }
         comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    Epic:
+      type: object
+      description: A larger piece of work that tickets can belong to. Its progress comes from its tickets.
+      properties:
+        id: { type: string, examples: [EPIC-001] }
+        title: { type: string }
+        description: { type: string }
+        closed: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        progress:
+          type: object
+          properties:
+            total: { type: integer, description: Every ticket in the epic, cancelled ones included }
+            done: { type: integer, description: Closed as completed }
+            cancelled: { type: integer }
+            inProgress: { type: integer, description: In progress or in review }
+            percent: { type: integer, description: 'Done as a share of the tickets not cancelled, 0-100' }
     Comment:
       type: object
       properties:
@@ -367,6 +386,7 @@ paths:
                 tags: { type: array, items: { type: string } }
                 blockedBy: { type: array, items: { type: string } }
                 longRunning: { type: boolean }
+                epicId: { type: string, description: An epic ID or exact title }
       responses:
         '201': { description: Added, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -376,6 +396,10 @@ paths:
       tags: [Board]
       summary: Change a ticket, or move it to another column
       operationId: updateTicket
+      description: |
+        A new `assignee` hands the ticket over: the old assignee is told and is
+        no longer working on it, and the new one is told, or starts at once if
+        the ticket is in progress. `epicId` null takes it out of its epic.
       parameters: [{ $ref: '#/components/parameters/id' }]
       requestBody:
         required: true
@@ -393,6 +417,7 @@ paths:
                 tags: { type: array, items: { type: string } }
                 blockedBy: { type: array, items: { type: string } }
                 longRunning: { type: boolean }
+                epicId: { type: [string, 'null'], description: An epic ID or exact title; null for none }
       responses:
         '200': { description: The ticket, content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -407,6 +432,46 @@ paths:
         content: { application/json: { schema: { type: object, required: [text], properties: { author: { type: string, default: human }, text: { type: string } } } } }
       responses:
         '201': { description: The comment, content: { application/json: { schema: { $ref: '#/components/schemas/Comment' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/kanban/epics:
+    get:
+      tags: [Board]
+      summary: Every epic, with how complete it is
+      operationId: listEpics
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { epics: { type: array, items: { $ref: '#/components/schemas/Epic' } } } } } }
+    post:
+      tags: [Board]
+      summary: Add an epic
+      operationId: createEpic
+      description: An epic with the same title, ignoring case, is returned rather than duplicated.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [title], properties: { title: { type: string }, description: { type: string } } } } }
+      responses:
+        '201': { description: The epic, content: { application/json: { schema: { $ref: '#/components/schemas/Epic' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/kanban/epics/{id}:
+    patch:
+      tags: [Board]
+      summary: Rename, describe, close or reopen an epic
+      operationId: updateEpic
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { title: { type: string }, description: { type: string }, closed: { type: boolean } } } } }
+      responses:
+        '200': { description: The epic, content: { application/json: { schema: { $ref: '#/components/schemas/Epic' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Board]
+      summary: Delete an epic; its tickets stay on the board, in no epic
+      operationId: deleteEpic
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { ok: { type: boolean }, id: { type: string }, released: { type: integer, description: Tickets taken out of it } } } } } }
         '404': { $ref: '#/components/responses/NotFound' }
 
   # ── Project ──────────────────────────────────────────────────────────────────

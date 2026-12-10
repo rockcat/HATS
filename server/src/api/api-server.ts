@@ -460,7 +460,12 @@ export class APIServer {
 
   /** The board changed underneath the dashboard, as when a visit adds a ticket. */
   async boardChanged(): Promise<void> {
-    this.sseBroadcast({ type: 'kanban_update', tickets: await this.kanbanManager.readTickets() });
+    await this.kanbanManager.broadcast();
+  }
+
+  /** Act on what agents' board tools change: show it, and hand reassigned work over. */
+  private followBoard(orchestrator: TeamOrchestrator): void {
+    orchestrator.onKanbanChange((change) => { this.kanbanManager.agentChanged(change).catch(() => {}); });
   }
 
   async start(): Promise<void> {
@@ -484,6 +489,7 @@ export class APIServer {
       this.handleOrchestratorEvent(ev);
       this.wsBroadcast(ev);
     });
+    this.followBoard(this.orchestrator);
 
     this.orchestrator.setHumanMeetingTurnHandler(async (meetingId, _turns, topic) => {
       this.sseBroadcast({ type: 'meeting_human_turn', meetingId, topic });
@@ -953,7 +959,10 @@ export class APIServer {
         if (u.meetingsPath     !== undefined) this.meetingsPath     = u.meetingsPath;
         if ('unsubscribeEvents' in u)         this.unsubscribeEvents = u.unsubscribeEvents ?? null;
       },
-      subscribeToOrchestrator: (o) => o.onEvent((ev) => { this.handleOrchestratorEvent(ev); this.wsBroadcast(ev); }),
+      subscribeToOrchestrator: (o) => {
+        this.followBoard(o);
+        return o.onEvent((ev) => { this.handleOrchestratorEvent(ev); this.wsBroadcast(ev); });
+      },
       loadMCPEnabled:     () => this.loadMCPEnabled(),
       buildAgentStatuses: () => this.buildAgentStatuses(),
       sseBroadcast:       (d) => this.sseBroadcast(d),

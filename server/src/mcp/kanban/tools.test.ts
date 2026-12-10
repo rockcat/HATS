@@ -51,8 +51,8 @@ async function makeTicket(title: string): Promise<string> {
 }
 
 describe('what the agent is offered', () => {
-  it('offers eleven tools', () => {
-    expect(kanbanTools()).toHaveLength(11);
+  it('offers fourteen tools', () => {
+    expect(kanbanTools()).toHaveLength(14);
   });
 
   it('names every one of them in KANBAN_TOOL_NAMES', () => {
@@ -96,16 +96,17 @@ describe('what the agent is offered', () => {
 describe('which tools are worth prompt space', () => {
   it('puts the hot path upfront', () => {
     expect([...UPFRONT_KANBAN_TOOLS].sort())
-      .toEqual(['create_ticket', 'get_board', 'get_ticket', 'list_tickets', 'move_ticket']);
+      .toEqual(['assign_ticket', 'create_ticket', 'get_board', 'get_ticket', 'list_tickets', 'move_ticket']);
   });
 
   it('leaves the occasional ones to tool search', () => {
     const searchable = kanbanTools()
       .map((t) => t.name)
       .filter((n) => !(UPFRONT_KANBAN_TOOLS as readonly string[]).includes(n));
-    expect(searchable).toHaveLength(6);
+    expect(searchable).toHaveLength(8);
     expect(searchable).toContain('add_blocker');
     expect(searchable).toContain('delete_ticket');
+    expect(searchable).toContain('create_epic');
   });
 
   it('only names tools that exist', () => {

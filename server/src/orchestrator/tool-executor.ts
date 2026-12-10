@@ -46,7 +46,7 @@ export interface ToolCallContext {
   isPeopleTool?(name: string): boolean;
   /** The project's kanban board, which the runner serves in-process. */
   isKanbanTool?(name: string): boolean;
-  callKanbanTool?(name: string, args: Record<string, unknown>): Promise<string>;
+  callKanbanTool?(name: string, args: Record<string, unknown>, agentName?: string): Promise<string>;
   callPeopleTool?(agentName: string, name: string, args: Record<string, unknown>): Promise<string>;
   /** Finding other teams. Absent, or false, without a runner manager or a policy allowing visits. */
   isTeamsTool?(name: string): boolean;
@@ -184,7 +184,7 @@ export function buildToolExecutor(ctx: ToolCallContext, mcp: MCPRegistry) {
       // Ahead of MCP too: a project could name an MCP tool "list_people"
       // and we would still mean this one.
       if (ctx.isKanbanTool?.(call.name) && ctx.callKanbanTool) {
-        result = await ctx.callKanbanTool(call.name, call.arguments ?? {});
+        result = await ctx.callKanbanTool(call.name, call.arguments ?? {}, agentName);
         await ctx.store.append('tool_result', { agent: agentName, tool: call.name, result });
         return result;
       }

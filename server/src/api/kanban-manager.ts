@@ -3,7 +3,10 @@ import { writeFile } from 'fs/promises';
 import * as path from 'path';
 import { TeamOrchestrator } from '../orchestrator/orchestrator.js';
 import { Task } from '../orchestrator/types.js';
-import { Board } from '../mcp/kanban/types.js';
+import { Board, Ticket } from '../mcp/kanban/types.js';
+import type { KanbanChange } from '../mcp/kanban/tools.js';
+import { epicsWithProgress, findEpic } from '../mcp/kanban/epics.js';
+import { handleEpicRoutes } from './kanban-epics.js';
 import type { KanbanStore } from '../mcp/kanban/store.js';
 import { log } from '../../../packages/core/src/logger.js';
 import { buildBoardSummary } from './api-utils.js';
@@ -57,7 +60,7 @@ export class KanbanManager {
     const store = this.store;
     if (!store) return;
     await store.replaceBoard(board);
-    this.deps.sseBroadcast({ type: 'kanban_update', tickets: Object.values(board.tickets) });
+    this.deps.sseBroadcast(boardUpdate(board));
   }
 
   async readTickets(): Promise<Board['tickets'][string][]> {
@@ -101,10 +104,47 @@ export class KanbanManager {
   }
 
   /** Tell whoever is watching that the board moved. */
-  private async broadcast(): Promise<void> {
+  async broadcast(): Promise<void> {
+    const store = this.store;
+    if (!store) return;
     try {
-      this.deps.sseBroadcast({ type: 'kanban_update', tickets: await this.readTickets() });
+      this.deps.sseBroadcast(boardUpdate(await store.getBoard()));
     } catch { /* the board still changed; the UI catches up on reload */ }
+  }
+
+  /**
+   * An agent's board tool changed something. Show it on the dashboard, and
+   * when a ticket changed hands, hand the work over.
+   */
+  async agentChanged(change: KanbanChange): Promise<void> {
+    await this.broadcast();
+    if (change.tool !== 'assign_ticket' || !change.ticketId) return;
+    const ticket = await this.store?.getTicket(change.ticketId);
+    if (ticket) this.handOver(ticket, change.previousAssignee, change.by ?? 'someone');
+  }
+
+  /**
+   * A ticket has a new assignee. The old one is no longer working on it, so
+   * finishing their task must not close it, and they are told; the new one
+   * starts if it is in progress, and is told either way.
+   */
+  handOver(ticket: Ticket, previousAssignee: string | undefined, by: string): void {
+    const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+    if (previousAssignee) {
+      const prevId = this.deps.agentIdForName(this.deps.resolveAgentName(previousAssignee));
+      if (this.deps.agentTicketMap.get(prevId) === ticket.id) this.deps.agentTicketMap.delete(prevId);
+      if (!same(previousAssignee, by) && !same(previousAssignee, ticket.assignee)) {
+        this.notifyAgent(previousAssignee,
+          `${by} has reassigned ${ticket.id}: "${ticket.title}" to ${ticket.assignee ?? 'nobody'}. You no longer need to work on it.`);
+      }
+    }
+    if (!ticket.assignee) return;
+    if (ticket.column === 'in_progress') {
+      this.dispatchTicket(ticket).catch(() => {});
+    } else if (!same(ticket.assignee, by)) {
+      this.notifyAgent(ticket.assignee,
+        `${by} has assigned ${ticket.id}: "${ticket.title}" to you. It is in "${ticket.column}".`);
+    }
   }
 
   async unblockDependents(completedId: string): Promise<void> {
@@ -245,6 +285,9 @@ export class KanbanManager {
   async handleRoutes(pathname: string, method: string, url: URL, req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const { json, readBody } = this.deps;
 
+    const epics = { store: this.kanbanPath ? this.store : null, json, readBody, changed: () => this.broadcast() };
+    if (await handleEpicRoutes(pathname, method, req, res, epics)) return true;
+
     if (pathname === '/api/kanban') {
       if (!this.kanbanPath) { json(res, 404, { error: 'Kanban not configured' }); return true; }
       const includeBacklog = url.searchParams.get('includeBacklog') === 'true';
@@ -266,10 +309,12 @@ export class KanbanManager {
       const fields = JSON.parse(body) as {
         title: string; description?: string; priority?: string;
         column?: string; assignee?: string; tags?: string[]; blockedBy?: string[];
-        longRunning?: boolean;
+        longRunning?: boolean; epicId?: string;
       };
       if (!fields.title?.trim()) { json(res, 400, { error: 'Title is required' }); return true; }
       const board = await this.readKanban();
+      const epic  = fields.epicId ? findEpic(board, fields.epicId) : undefined;
+      if (fields.epicId && !epic) { json(res, 400, { error: `Epic "${fields.epicId}" not found` }); return true; }
       const norm  = fields.title.trim().toLowerCase();
       const dup   = Object.values(board.tickets).find(t => t.title.toLowerCase() === norm);
       if (dup) { json(res, 409, { error: `Ticket already exists: ${dup.id} — "${dup.title}"`, existing: dup }); return true; }
@@ -287,6 +332,7 @@ export class KanbanManager {
         tags:        fields.tags ?? [],
         blockedBy:   fields.blockedBy?.length ? fields.blockedBy : undefined,
         ...(fields.longRunning ? { longRunning: true } : {}),
+        ...(epic ? { epicId: epic.id } : {}),
         comments:    [],
         createdAt:   now,
         updatedAt:   now,
@@ -341,11 +387,16 @@ export class KanbanManager {
         title: string; description: string; priority: string;
         column: string; closedReason: 'completed' | 'cancelled';
         assignee: string | null; tags: string[]; blockedBy: string[];
-        longRunning: boolean;
+        longRunning: boolean; epicId: string | null;
       }>;
       const board  = await this.readKanban();
       const ticket = board.tickets[id];
       if (!ticket) { json(res, 404, { error: `Ticket "${id}" not found` }); return true; }
+      if (fields.epicId !== undefined) {
+        const epic = fields.epicId ? findEpic(board, fields.epicId) : undefined;
+        if (fields.epicId && !epic) { json(res, 400, { error: `Epic "${fields.epicId}" not found` }); return true; }
+        if (epic) ticket.epicId = epic.id; else delete ticket.epicId;
+      }
       const prevColumn   = ticket.column;
       const prevAssignee = ticket.assignee;
       if (fields.title       !== undefined) ticket.title       = fields.title;
@@ -371,7 +422,9 @@ export class KanbanManager {
       if (columnChanged && ticket.column === 'closed') {
         this.unblockDependents(id).catch(() => {});
       }
-      if (ticket.column === 'in_progress' && ticket.assignee && (columnChanged || assigneeChanged)) {
+      if (assigneeChanged) {
+        this.handOver(ticket, prevAssignee, 'The human');
+      } else if (ticket.column === 'in_progress' && ticket.assignee && columnChanged) {
         this.dispatchTicket(ticket).catch(() => {});
       } else if (columnChanged && ticket.assignee) {
         this.notifyAgent(ticket.assignee,
@@ -393,4 +446,9 @@ export class KanbanManager {
 
     return false;
   }
+}
+
+/** The message that tells the dashboard what the board looks like now. */
+export function boardUpdate(board: Board): { type: 'kanban_update'; tickets: Ticket[]; epics: ReturnType<typeof epicsWithProgress> } {
+  return { type: 'kanban_update', tickets: Object.values(board.tickets), epics: epicsWithProgress(board) };
 }

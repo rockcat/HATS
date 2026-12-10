@@ -49,7 +49,7 @@ import { PeopleStore } from '../people/store.js';
 import { KanbanStore } from '../mcp/kanban/store.js';
 import { closeAllProjectDbs, closeProjectDb, dbPathFor } from '../store/project-db.js';
 import {
-  KANBAN_TOOL_NAMES, UPFRONT_KANBAN_TOOLS, handleKanbanCall, kanbanTools,
+  KANBAN_TOOL_NAMES, UPFRONT_KANBAN_TOOLS, handleKanbanCall, kanbanTools, matchMember, type KanbanChange,
 } from '../mcp/kanban/tools.js';
 import {
   PEOPLE_TOOL_NAMES, handlePeopleCall, peopleTools, type PeopleToolsContext,
@@ -258,12 +258,22 @@ export class TeamOrchestrator {
     return KANBAN_TOOL_NAMES.includes(name) && this.kanbanStore() !== null;
   }
 
-  /** Run one of the board tools. */
-  async callKanbanTool(name: string, args: Record<string, unknown>): Promise<string> {
+  /** Told when an agent's tool changes the board, so the dashboard and the team can follow. */
+  private kanbanListener: ((change: KanbanChange) => void) | null = null;
+  onKanbanChange(listener: ((change: KanbanChange) => void) | null): void { this.kanbanListener = listener; }
+
+  /** Run one of the board tools, for `agent` when known. */
+  async callKanbanTool(name: string, args: Record<string, unknown>, agent?: string): Promise<string> {
     const store = this.kanbanStore();
     if (!store) return 'There is no project open, so there is no board.';
     await this.kanbanLoaded;
-    const result = await handleKanbanCall(name, args, store);
+    const team = () => this.listAgents().map((a) => a.name);
+    const result = await handleKanbanCall(name, args, store, {
+      ...(agent ? { agent } : {}),
+      resolveMember: (asked) => matchMember(asked, team(), this.humanName),
+      members: () => [...team(), this.humanName],
+      changed: (change) => this.kanbanListener?.(change),
+    });
     return typeof result === 'string' ? result : JSON.stringify(result, null, 2);
   }
 
@@ -1414,8 +1424,8 @@ export class TeamOrchestrator {
       getPersonalMcp: (agentName) => this.personalMcpByAgent.get(agentName.toLowerCase()) ?? null,
       getDeviceTools: () => this.deviceTools,
       isKanbanTool: (name: string) => this.isKanbanTool(name),
-      callKanbanTool: (name: string, args: Record<string, unknown>) =>
-        this.callKanbanTool(name, args),
+      callKanbanTool: (name: string, args: Record<string, unknown>, agent?: string) =>
+        this.callKanbanTool(name, args, agent),
       isPeopleTool: (name: string) => this.isPeopleTool(name),
       callPeopleTool: (agent: string, name: string, args: Record<string, unknown>) =>
         this.callPeopleTool(agent, name, args),
