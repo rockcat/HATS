@@ -72,8 +72,9 @@ async function loadCatalogue() {
   providerSelect.addEventListener('change', refreshModelOptions);
   refreshModelOptions();
 
-  $('#specialisation-options').replaceChildren(
-    ...(specialisations?.specialisations ?? []).map((s) => el('option', { value: s })));
+  $('#specialisation-pick').replaceChildren(
+    el('option', { value: '' }, 'Built-in specialisations…'),
+    ...(specialisations?.specialisations ?? []).map((s) => el('option', { value: s }, s)));
 
   ui.form.elements['avatar'].replaceChildren(
     el('option', { value: '' }, '—'),
@@ -353,6 +354,14 @@ function init() {
   });
   ui.form.addEventListener('change', (event) => {
     if (event.target.name === 'persona') { onPersonaChange(event); return; }
+    // The picker only fills the text box; the box is what gets saved.
+    if (event.target.id === 'specialisation-pick') {
+      const box = ui.form.elements['specialisation'];
+      box.value = event.target.value;
+      event.target.value = '';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
     // Showing the picker only when an explicit allow-list is in play keeps the
     // "every server" default from looking like "no servers".
     if (event.target.name === 'allMcpServers') {

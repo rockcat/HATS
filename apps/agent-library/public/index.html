@@ -94,17 +94,18 @@
             <small>Multiple hats blend their directives into one prompt.</small>
           </label>
 
-          <div class="grid-2">
-            <label class="field">
-              <span>Specialisation</span>
-              <input name="specialisation" list="specialisation-options" maxlength="120">
-              <datalist id="specialisation-options"></datalist>
-            </label>
-            <label class="field">
-              <span>Email</span>
-              <input name="email" type="email" placeholder="agent@example.com">
-            </label>
-          </div>
+          <label class="field">
+            <span>Specialisation</span>
+            <select id="specialisation-pick" aria-label="Pick a built-in specialisation" style="margin-bottom:6px"></select>
+            <textarea name="specialisation" maxlength="2000" rows="3" aria-label="Specialisation"
+              placeholder="Pick one above, or describe what this agent specialises in — a few sentences is fine"></textarea>
+            <small>A built-in specialisation adds its own directives to the prompt; anything else is used as written.</small>
+          </label>
+
+          <label class="field">
+            <span>Email</span>
+            <input name="email" type="email" placeholder="agent@example.com">
+          </label>
 
           <label class="field">
             <span>Visual description</span>
