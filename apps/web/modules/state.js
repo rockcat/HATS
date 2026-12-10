@@ -4,7 +4,7 @@
 import { setAvatarOverride } from './avatars.js';
 import { setVoiceOverride, setSpeakerOverride } from './voice.js';
 
-export const state = { agents: [], tickets: [], humanName: 'human' };
+export const state = { agents: [], tickets: [], epics: [], humanName: 'human' };
 
 // Tracks hat, voice, avatar per agent so dropdowns can show usage by others.
 export const agentConfigs = new Map(); // name → { hatType, voice, avatar, background }

@@ -45,7 +45,7 @@
 .files-open-folder-copy:hover { color: var(--text); }
 
 /* ── Files on the left, the preview on the right ── */
-.files-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 42%); }
+.files-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 60%); }
 
 .files-items { min-height: 0; overflow: auto; padding: 6px; }
 .files-empty { padding: 24px 12px; color: var(--text-muted); font-size: 13px; text-align: center; }

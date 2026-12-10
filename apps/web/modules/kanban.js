@@ -3,6 +3,10 @@
 import { esc } from './utils.js';
 import { state } from './state.js';
 import { setDescription, initTicketDescription } from './ticket-description.js';
+import {
+  initEpics, loadEpics, inEpicFilter, populateEpicFilter, renderEpicSummary,
+  epicChipHTML, populateEpicSelect, chosenEpic,
+} from './kanban-epics.js';
 
 // Injected at init time to avoid circular dep with project.js.
 let _updateGoalBar = () => {};
@@ -19,6 +23,7 @@ export function initKanban({ updateGoalBar }) {
     kanbanFilterTag = e.target.value;
     renderKanban(state.tickets);
   });
+  initEpics({ onChange: () => renderKanban(state.tickets) });
 }
 
 // The theme's colours, so each reads on light ground as well as dark.
@@ -58,13 +63,15 @@ function applyKanbanFilters(tickets) {
   return tickets.filter(t => {
     if (kanbanFilterUser && t.assignee !== kanbanFilterUser) return false;
     if (kanbanFilterTag  && !(t.tags ?? []).includes(kanbanFilterTag)) return false;
-    return true;
+    return inEpicFilter(t);
   });
 }
 
 export function renderKanban(tickets) {
   _updateGoalBar(document.getElementById('goal-text')?.textContent, tickets);
   populateKanbanFilters(tickets);
+  populateEpicFilter();
+  renderEpicSummary();
   const visible = applyKanbanFilters(tickets);
 
   for (const colId of ACTIVE_COLUMNS) {
@@ -122,6 +129,7 @@ function ticketHTML(ticket) {
         <span class="priority-badge" style="color:${priColor};border-color:color-mix(in srgb, ${priColor} 25%, transparent)">${esc(priority)}</span>
       </div>
       <div class="ticket-title">${esc(title)}</div>
+      ${epicChipHTML(ticket)}
       ${projectHTML}
       ${blockersHTML}
       ${longRunningHTML}
@@ -145,7 +153,7 @@ function backlogRowHTML(ticket) {
   return `
     <div class="backlog-row${human ? ' backlog-row--human' : ''}" data-ticket-id="${esc(ticket.id)}" draggable="true" title="Drag to move · Click to edit">
       <span class="backlog-id">${esc(ticket.id)}</span>
-      <span class="backlog-title">${esc(title)}</span>
+      <span class="backlog-title">${esc(title)}${epicChipHTML(ticket, { inline: true })}</span>
       <span class="backlog-project">${projectName ? `📁 ${esc(projectName)}` : ''}</span>
       <span class="backlog-assignee">${esc(assignee)}</span>
       <span class="backlog-tags">${tags}</span>
@@ -244,9 +252,8 @@ export function initTicketEditing() {
 
   document.getElementById('new-ticket-btn').addEventListener('click', openNewTicketModal);
   document.getElementById('board-refresh-btn').addEventListener('click', () => {
-    fetch('/api/kanban/tickets')
-      .then(r => r.json())
-      .then(({ tickets }) => { state.tickets = tickets ?? []; renderKanban(state.tickets); })
+    Promise.all([fetch('/api/kanban/tickets').then(r => r.json()), loadEpics()])
+      .then(([{ tickets }]) => { state.tickets = tickets ?? []; renderKanban(state.tickets); })
       .catch(() => {});
   });
   document.getElementById('modal-close').addEventListener('click', closeTicketModal);
@@ -286,6 +293,7 @@ function openNewTicketModal() {
   document.getElementById('edit-column').value      = 'backlog';
   document.getElementById('edit-closed-reason-group').style.display = 'none';
   populateAssigneeDropdown('');
+  populateEpicSelect(undefined);
   document.getElementById('edit-tags').value        = '';
   document.getElementById('edit-blocked-by').value  = '';
   document.getElementById('edit-long-running').checked = false;
@@ -313,6 +321,7 @@ export function openTicketModal(id) {
     document.getElementById('edit-closed-reason').value = ticket.closedReason ?? 'completed';
   }
   populateAssigneeDropdown(ticket.assignee ?? '');
+  populateEpicSelect(ticket.epicId ?? '');
   document.getElementById('edit-tags').value        = (ticket.tags ?? []).join(', ');
   document.getElementById('edit-blocked-by').value  = (ticket.blockedBy ?? []).join(', ');
   document.getElementById('edit-long-running').checked = !!ticket.longRunning;
@@ -375,6 +384,7 @@ function saveTicket() {
     blockedBy:    document.getElementById('edit-blocked-by').value
       .split(',').map(t => t.trim().toUpperCase()).filter(Boolean),
     longRunning:  document.getElementById('edit-long-running').checked,
+    epicId:       chosenEpic(),
   };
 
   const isCreate = currentEditId === null;

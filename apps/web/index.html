@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="layout.css">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="files.css">
+  <link rel="stylesheet" href="kanban-epics.css">
   <script>
     // The remembered theme, before the page draws (see modules/theme.js).
     try { if (localStorage.getItem('dashboardTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
@@ -234,9 +235,14 @@
           <select id="kanban-filter-tag" class="kanban-filter-select" title="Filter by tag">
             <option value="">All tags</option>
           </select>
+          <select id="kanban-filter-epic" class="kanban-filter-select" title="Filter by epic">
+            <option value="">All epics</option>
+          </select>
+          <button id="epics-btn" class="panel-add-btn" title="Create, rename and close epics">Epics</button>
           <button id="new-ticket-btn" class="panel-add-btn" title="Create a new ticket">+ New Ticket</button>
           <button id="board-refresh-btn" class="panel-add-btn" title="Refresh board"><img src="assets/refresh.svg" class="svg-icon" alt="Refresh"></button>
         </div>
+        <div id="kanban-epic-summary" class="kanban-epic-summary" hidden></div>
         <div class="kanban-active-cols">
         <div class="kanban-col" id="col-ready">
           <div class="kanban-col-header">
@@ -618,6 +624,10 @@
             <select id="edit-assignee" class="modal-select"></select>
           </div>
           <div class="field-group">
+            <label class="field-label" for="edit-epic">Epic</label>
+            <select id="edit-epic" class="modal-select"></select>
+          </div>
+          <div class="field-group">
             <label class="field-label" for="edit-tags">Tags <span class="field-hint">(comma-separated)</span></label>
             <input type="text" id="edit-tags" class="modal-input">
           </div>
@@ -638,6 +648,27 @@
         <span id="modal-error" class="modal-error"></span>
         <button class="modal-btn secondary" id="modal-cancel">Cancel</button>
         <button class="modal-btn primary" id="modal-save">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Epics: larger pieces of work that tickets belong to -->
+  <div id="epics-modal" class="modal-overlay" hidden>
+    <div class="modal epics-modal" role="dialog" aria-modal="true" aria-labelledby="epics-modal-title">
+      <div class="modal-header">
+        <span id="epics-modal-title" class="modal-ticket-id">Epics</span>
+        <button class="modal-close" id="epics-modal-close" title="Close"><img src="assets/close.svg" class="svg-icon" alt="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="epic-new-form" class="epic-new-form">
+          <input type="text" id="epic-new-title" class="modal-input" placeholder="New epic title" autocomplete="off" required>
+          <input type="text" id="epic-new-description" class="modal-input" placeholder="What it is for (optional)" autocomplete="off">
+          <button type="submit" class="modal-btn primary">Add epic</button>
+        </form>
+        <div id="epics-list" class="epics-list"></div>
+      </div>
+      <div class="modal-footer">
+        <span id="epics-error" class="modal-error"></span>
       </div>
     </div>
   </div>

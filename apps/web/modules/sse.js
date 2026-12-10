@@ -3,6 +3,7 @@
 import { state, syncAgentConfigs } from './state.js';
 import { renderAgents } from './agents.js';
 import { renderKanban, currentEditId, renderComments, initKanbanDrag, initTicketEditing } from './kanban.js';
+import { setEpics, loadEpics } from './kanban-epics.js';
 import { updateGoalBar, updateProjectBadge } from './project.js';
 import { renderRequests } from './requests.js';
 import { renderAllowlist, initAllowlist } from './allowlist.js';
@@ -113,6 +114,7 @@ export function connect() {
       applyState({ agents: msg.agents, tickets: msg.tickets, humanName: msg.project?.humanName ?? 'human' });
       if (msg.project) updateProjectBadge(msg.project.id, msg.project.dir);
       updateGoalBar(msg.project?.goal, msg.tickets);
+      void loadEpics().then(() => renderKanban(state.tickets));
       fetchTools();
       fetchFiles();
       startFilesRefresh();
@@ -142,6 +144,7 @@ export function connect() {
     } else if (msg.type === 'scheduled_meetings_update') {
       renderCalendar(msg.meetings);
     } else if (msg.type === 'kanban_update') {
+      setEpics(msg.epics);
       state.tickets = msg.tickets;
       renderKanban(state.tickets);
       if (currentEditId) {

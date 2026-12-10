@@ -1,0 +1,73 @@
+/* ── Epics on the board ─────────────────────────────────────────────────────── */
+
+/* On a card, and within a backlog row's title */
+.ticket-epic {
+  font-size: 10px;
+  color: var(--hat-purple, var(--accent));
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ticket-epic--inline {
+  margin: 0 0 0 8px;
+  display: inline;
+}
+
+/* A progress bar, used in the strip and in the Epics window */
+.epic-bar {
+  display: inline-block;
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+  vertical-align: middle;
+}
+.epic-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--hat-green, var(--accent));
+}
+
+/* Shown under the board's header when one epic is picked */
+.kanban-epic-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-secondary);
+  flex-shrink: 0;
+  min-width: 0;
+}
+.kanban-epic-summary[hidden] { display: none; }
+.epic-summary-id { color: var(--text-muted); font-family: var(--mono, monospace); }
+.epic-summary-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.epic-summary-pct { font-weight: 600; }
+.epic-summary-text { color: var(--text-muted); white-space: nowrap; }
+
+/* The Epics window */
+.epics-modal { max-width: 760px; width: min(760px, 95vw); max-height: 85vh; }
+.epic-new-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.epic-new-form .modal-input { flex: 1 1 180px; }
+.epics-list { display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.epic-row {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto auto auto auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+.epic-row--closed .epic-row-title { color: var(--text-muted); text-decoration: line-through; }
+.epic-row-id { color: var(--text-muted); font-family: var(--mono, monospace); }
+.epic-row-progress { white-space: nowrap; }
+.epic-row-progress .epic-bar { width: 70px; }
+.epic-row-count { color: var(--text-muted); white-space: nowrap; }
+.epic-row .modal-btn { padding: 3px 8px; font-size: 11px; }
+
+@media (max-width: 640px) {
+  .epic-row { grid-template-columns: auto 1fr auto; }
+  .epic-row-count { display: none; }
+}
