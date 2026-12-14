@@ -34,6 +34,10 @@ const answers = async (url, accept) => {
   }
 };
 
+// Compose has been seen to rebuild the image yet leave the old containers
+// running, serving old code. Always replace them, in both stacks.
+const UP_FLAGS = ['--force-recreate'];
+
 /**
  * The two stacks, in start order. `ready` is where to look once it is up, and
  * what counts as an answer. The ports are the ones the compose files publish.
@@ -52,9 +56,6 @@ const STACKS = [
   {
     name: 'runner',
     files: ['-f', 'docker-compose.yml'],
-    // Compose has been seen to rebuild the image yet leave the old container
-    // running, serving old code. Always replace it.
-    upFlags: ['--force-recreate'],
     ready: {
       what: 'the runner',
       // /api/ needs a login, so a 401 means alive: anything under 500 will do.
@@ -86,9 +87,9 @@ const up = async () => {
     console.error('No .env in the repo root. Both compose files read it; create it first (see README).');
     return 1;
   }
-  for (const { name, files, upFlags = [], ready } of STACKS) {
+  for (const { name, files, ready } of STACKS) {
     console.log(`\n== Building and starting the ${name}`);
-    const code = await runDocker(['compose', ...files, 'up', '-d', '--build', ...upFlags]);
+    const code = await runDocker(['compose', ...files, 'up', '-d', '--build', ...UP_FLAGS]);
     if (code !== 0) {
       console.error(`docker compose failed for the ${name} (exit ${code}).`);
       return code;
