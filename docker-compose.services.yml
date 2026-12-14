@@ -70,13 +70,22 @@ services:
 
   # The team CRM, one copy for every runner. It has its own repository, so it
   # is built from there at a fixed commit: to update it, change the commit.
-  # No https:// in the address: Compose on Windows takes that for a folder.
+  # Fetched with ADD, not as the build context: Compose on Windows takes a Git
+  # address there for a folder.
   # It has no sign-in, so its port is open to this machine only. On Linux
   # without Docker Desktop the compose runner cannot reach that; set CRM_BIND
   # to the Docker bridge's address, usually 172.17.0.1.
   crm:
     build:
-      context: github.com/rockcat/agent-crm.git#cf40828d35e94b2b1daf488d9505ab003c3aac19
+      context: .
+      dockerfile_inline: |
+        FROM node:24-slim
+        WORKDIR /app
+        ADD https://github.com/rockcat/agent-crm.git#f0456c6ae3c4c4defa0c6756b4c9d801b80c16d5 ./
+        RUN npm ci --omit=dev
+        ENV CRM_DB_PATH=/data/crm.db
+        EXPOSE 3873
+        CMD ["node", "src/server.ts"]
     image: hats-crm:latest
     ports: ["${CRM_BIND:-127.0.0.1}:3873:3873"]
     volumes:
