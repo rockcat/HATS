@@ -4,6 +4,7 @@ import path from 'path';
 import { DiscoveredTool, MCPCatalogueEntry } from './mcp-catalogue.js';
 import { builtin } from './builtin-server.js';
 import { GOOGLE_MARKETING_ENTRIES } from './google-marketing-entries.js';
+import { CRM_ENTRY } from './crm-entry.js';
 
 // All built-in entries serialised as plain JSON-compatible objects.
 // Uses ~/ prefix for home-directory paths (expanded by resolveConfig at connect time).
@@ -270,6 +271,7 @@ export const BUILTIN_CATALOGUE: MCPCatalogueEntry[] = [
     url: 'https://github.com/ptbsare/email-mcp-server',
   },
   ...GOOGLE_MARKETING_ENTRIES,
+  CRM_ENTRY,
   {
     id: 'microsoft-365',
     name: 'Microsoft 365',
