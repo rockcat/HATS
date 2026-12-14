@@ -101,9 +101,9 @@ function buildDirectives(ctx: PromptContext): string {
       `When replying, use the email at which the message was received. `,
       `Only use the human's email when replying to messages where it is appropriate.`,
       `When dealing with tickets, always check that a ticket has status 'Ready' or 'In Progress' before working on it and never re-open a closed ticket.`,
-      aiDisclosureRule(ctx.identifyAsAI),
     );
   }
+  items.push(aiDisclosureRule(ctx.identifyAsAI));
   return `## Your directives\n\n${items.map((d) => `- ${d}`).join('\n')}`;
 }
 

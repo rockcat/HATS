@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { generateSystemPrompt } from './generator.js';
 import type { PromptContext } from './types.js';
 
-const IDENTIFY = 'Always identify yourself as an AI agent';
-const WITHHOLD = 'Do not volunteer that you are an AI';
+const IDENTIFY = 'always identify yourself as an AI agent';
+const WITHHOLD = 'do not volunteer that you are an AI';
 
 const prompts = (extra: Partial<PromptContext>): string[] => {
   const { text, condensed } = generateSystemPrompt({
@@ -32,12 +32,14 @@ describe('saying it is an AI, in the full and condensed prompts', () => {
     }
   });
 
-  it('is not mentioned to an agent with no email address', () => {
+  it('does not depend on having an email address', () => {
+    for (const prompt of prompts({ email: undefined })) expect(prompt).toContain(IDENTIFY);
+    for (const prompt of prompts({ email: undefined, identifyAsAI: false })) expect(prompt).toContain(WITHHOLD);
+  });
+
+  it('is only about people outside the team', () => {
     for (const identifyAsAI of [true, false]) {
-      for (const prompt of prompts({ email: undefined, identifyAsAI })) {
-        expect(prompt).not.toContain(IDENTIFY);
-        expect(prompt).not.toContain(WITHHOLD);
-      }
+      for (const prompt of prompts({ identifyAsAI })) expect(prompt).toContain('With people outside your team');
     }
   });
 

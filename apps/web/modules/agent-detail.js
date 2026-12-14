@@ -427,7 +427,6 @@ export function initAgentDetail() {
   initAgentTools();
   initAgentTransfer(() => activeDetailAgent);
 
-  document.getElementById('agent-config-email').addEventListener('input', showIdentifySwitch);
   document.getElementById('agent-config-apply').addEventListener('click', async () => {
     if (!activeDetailAgent) return;
     const btn = document.getElementById('agent-config-apply');
@@ -470,11 +469,6 @@ export function initAgentDetail() {
   });
 }
 
-/** The switch is about what the agent writes from its own address, so it needs one. */
-function showIdentifySwitch() {
-  document.getElementById('agent-config-identify-ai').disabled = !document.getElementById('agent-config-email').value.trim();
-}
-
 // ── openAgentDetail ───────────────────────────────────────────────────────────
 
 export function openAgentDetail(name, chatOnly = false) {
@@ -493,7 +487,6 @@ export function openAgentDetail(name, chatOnly = false) {
   document.getElementById('agent-detail-hat').style.color = c.bar;
   document.getElementById('agent-config-email').value = agent?.email || '';
   document.getElementById('agent-config-identify-ai').checked = agent?.identifyAsAI !== false;
-  showIdentifySwitch();
   bindAgentMemory(name);
   bindAgentAgenda(name);
   bindAgentPrompt(name, agent);

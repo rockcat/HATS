@@ -25,9 +25,9 @@ describe('the email address and saying it is an AI', () => {
     agent.setEmail('poppy@example.com');
     const on = await promptSent(agent, provider);
     expect(on).toContain('poppy@example.com');
-    expect(on).toContain('Always identify yourself as an AI agent');
+    expect(on).toContain('always identify yourself as an AI agent');
     agent.setIdentifyAsAI(false);
-    expect(await promptSent(agent, provider)).toContain('Do not volunteer that you are an AI');
+    expect(await promptSent(agent, provider)).toContain('do not volunteer that you are an AI');
   });
 });
 

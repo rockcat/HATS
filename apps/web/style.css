@@ -2220,8 +2220,6 @@ header h1 {
 .agent-config-switch:checked { background: var(--hat-green); }
 .agent-config-switch:checked::before { transform: translateX(12px); }
 .agent-config-switch:focus-visible { outline: 2px solid var(--hat-blue); outline-offset: 2px; }
-.agent-config-ai:has(:disabled) { opacity: 0.5; cursor: default; }
-.agent-config-switch:disabled { cursor: default; }
 .agent-config-limit {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 11px; color: var(--text-muted); white-space: nowrap;
