@@ -45,12 +45,12 @@ export class AgentGoogleTokenStore {
     return this.store.get(agentName.toLowerCase())?.email;
   }
 
-  /** Get a valid access token, refreshing if needed. Returns null if not authenticated. */
-  async getAccessToken(agentName: string): Promise<string | null> {
+  /** An access token good for at least `validForMs` more, refreshing if needed. Null if not authenticated. */
+  async getAccessToken(agentName: string, validForMs = 60_000): Promise<string | null> {
     const key    = agentName.toLowerCase();
     const tokens = this.store.get(key);
     if (!tokens?.refreshToken) return null;
-    if (Date.now() < tokens.expiresAt - 60_000) return tokens.accessToken;
+    if (Date.now() < tokens.expiresAt - validForMs) return tokens.accessToken;
     return this._refresh(agentName);
   }
 

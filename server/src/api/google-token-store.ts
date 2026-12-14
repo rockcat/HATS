@@ -80,9 +80,10 @@ export class GoogleTokenStore {
     return !!this.tokens?.refreshToken;
   }
 
-  async getAccessToken(): Promise<string | null> {
+  /** An access token good for at least `validForMs` more, refreshing if needed. Null if not authenticated. */
+  async getAccessToken(validForMs = 60_000): Promise<string | null> {
     if (!this.tokens?.refreshToken) return null;
-    if (Date.now() < this.tokens.expiresAt - 60_000) return this.tokens.accessToken;
+    if (Date.now() < this.tokens.expiresAt - validForMs) return this.tokens.accessToken;
     return this.refresh();
   }
 
@@ -94,8 +95,8 @@ export class GoogleTokenStore {
   }
 
   /** Refresh token if needed and update process.env. */
-  async syncToEnv(): Promise<boolean> {
-    const token = await this.getAccessToken();
+  async syncToEnv(validForMs?: number): Promise<boolean> {
+    const token = await this.getAccessToken(validForMs);
     if (token) {
       process.env[GOOGLE_TOKEN_ENV_VAR] = token;
       return true;
