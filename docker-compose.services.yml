@@ -81,7 +81,7 @@ services:
       dockerfile_inline: |
         FROM node:24-slim
         WORKDIR /app
-        ADD https://github.com/rockcat/agent-crm.git#f0456c6ae3c4c4defa0c6756b4c9d801b80c16d5 ./
+        ADD https://github.com/rockcat/agent-crm.git#0d9eceed770084124b17e19c47e3087227801086 ./
         RUN npm ci --omit=dev
         ENV CRM_DB_PATH=/data/crm.db
         EXPOSE 3873

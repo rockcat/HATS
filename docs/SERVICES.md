@@ -143,7 +143,7 @@ starts, `http://host.docker.internal:3075/mcp` for the compose runner, and
 Contacts, companies, deals and follow-ups, offered to agents as MCP tools. It
 has its own repository, [agent-crm](https://github.com/rockcat/agent-crm), and
 `docker-compose.services.yml` builds it from a fixed commit; change the commit
-there to update it. One copy serves every runner, so all projects share the same
+there to update it. Its own page is at `http://localhost:3873`. One copy serves every runner, so all projects share the same
 records. They are kept in `crm/` in the data directory.
 
 It has no sign-in, so its port is published to this machine only. On Linux
