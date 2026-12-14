@@ -175,6 +175,17 @@ export class Agent implements IAgent {
     this.config.identity.speakerName = speakerName;
   }
 
+  /** Both are in the system prompt, so it is rebuilt for either. */
+  setEmail(email: string | undefined): void {
+    this.config.identity.email = email;
+    this.systemPrompt = this.buildSystemPrompt();
+  }
+
+  setIdentifyAsAI(identifyAsAI: boolean | undefined): void {
+    this.config.identity.identifyAsAI = identifyAsAI;
+    this.systemPrompt = this.buildSystemPrompt();
+  }
+
   // ── Inbox ───────────────────────────────────────────────────────────────────
 
   /** Stop processing permanently — called when the owning project is unloaded. */

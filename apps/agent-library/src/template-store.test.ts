@@ -36,6 +36,14 @@ describe('upsert', () => {
     expect(template.revision).toBe(2);
   });
 
+  it('keeps saying it is an AI switched off, after a reload too', async () => {
+    const identity = { visualDescription: 'calm', email: 'poppy@example.com', identifyAsAI: false };
+    await store.upsert(ID, { name: 'Poppy', identity });
+    const again = new TemplateStore(dir);
+    await again.load();
+    expect(again.get(ID)?.identity.identifyAsAI).toBe(false);
+  });
+
   it('survives a reload', async () => {
     await store.upsert(ID, { name: 'Poppy' });
     const again = new TemplateStore(dir);

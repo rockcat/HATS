@@ -24,6 +24,8 @@ export interface PromptContext {
   projectGoal?: string;    // optional goal statement — injected into every prompt
   specialisation?: string; // optional focus area (e.g. 'Marketing', 'Finance')
   email?: string;          // agent's own email address
+  /** Whether the agent says it is an AI when it writes to people. Yes unless set to false. */
+  identifyAsAI?: boolean;
 }
 
 /** Which system prompt an agent is given: the full one, or the condensed one for small models. */

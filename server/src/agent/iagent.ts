@@ -65,6 +65,9 @@ export interface IAgent {
   setAvatar(avatar: string | undefined): void;
   setBackground(background: string | undefined): void;
   setVoice(voice: string | undefined, speakerName: string | undefined): void;
+  setEmail(email: string | undefined): void;
+  /** Whether it says it is an AI when it writes to people; undefined for the default, yes. */
+  setIdentifyAsAI(identifyAsAI: boolean | undefined): void;
   setMaxContextTokens(v: number | undefined): void;
   setMaxCostPerHour(v: number | undefined): void;
   /** Which MCP tools go in every call; undefined for the default. */

@@ -54,6 +54,15 @@ describe('tool exposure round trip', () => {
   });
 });
 
+describe('saying it is an AI', () => {
+  it('survives the round trip when switched off', () => {
+    // false is easily dropped as "empty", and the agent would go back to the default.
+    const deployed = toDeployedAgent(fakeAgent({ identifyAsAI: false }));
+    expect(deployed.identity.identifyAsAI).toBe(false);
+    expect(toAgentConfig(deployed, () => ({ name: 'anthropic' } as never)).identity.identifyAsAI).toBe(false);
+  });
+});
+
 describe('toEmbodiedAgent', () => {
   it('reports what the agent has, so a client knows what it can render', () => {
     const embodied = toEmbodiedAgent(fakeAgent({ avatar: 'max.glb', voice: 'en_GB-semaine-medium' }), undefined);

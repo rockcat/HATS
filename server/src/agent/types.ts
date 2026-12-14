@@ -27,6 +27,8 @@ export interface AgentIdentity {
   specialisation?: string;  // shown in team roster, e.g. "financial analysis"
   backstory?: string;
   email?: string;           // agent's own email address, used as the "from" address for email MCPs
+  /** Whether the agent says it is an AI when it writes to people. Yes unless set to false. */
+  identifyAsAI?: boolean;
   avatar?: string;          // avatar file name, e.g. "morgan.glb"
   background?: string;      // background image filename, e.g. "bg-office.png"
   voice?: string;           // TTS voice name

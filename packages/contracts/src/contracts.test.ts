@@ -126,6 +126,14 @@ describe('agent templates', () => {
 });
 
 describe('deploying a template', () => {
+  it('carries over an agent told not to say it is an AI, and stays schema-valid', () => {
+    const template = createAgentTemplate({ ...MINIMAL_TEMPLATE, identity: { visualDescription: 'poised', identifyAsAI: false } });
+    const deployed = deployTemplate(template);
+    expect(validateAgentTemplate(template).errors).toEqual([]);
+    expect(validateDeployedAgent(deployed).errors).toEqual([]);
+    expect(deployed.identity.identifyAsAI).toBe(false);
+  });
+
   it('produces a schema-valid deployed agent that records its template revision', () => {
     const template = createAgentTemplate(MINIMAL_TEMPLATE);
     const deployed = deployTemplate(template, { projectRole: 'facilitator' });

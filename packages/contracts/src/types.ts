@@ -27,6 +27,8 @@ export interface AgentIdentitySpec {
   specialisation?: string;
   backstory?: string;
   email?: string;
+  /** Whether the agent says it is an AI when it writes to people. Yes unless set to false. */
+  identifyAsAI?: boolean;
   avatar?: string;
   background?: string;
   voice?: string;

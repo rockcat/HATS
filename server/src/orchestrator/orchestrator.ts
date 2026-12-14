@@ -1029,7 +1029,8 @@ export class TeamOrchestrator {
   updateAgentAvatar(name: string, avatar: string | undefined): void { this.requireAgent(name).setAvatar(avatar); }
   updateAgentBackground(name: string, background: string | undefined): void { this.requireAgent(name).setBackground(background); }
   updateAgentVoice(name: string, voice: string | undefined, speakerName: string | undefined): void { this.requireAgent(name).setVoice(voice, speakerName); }
-  updateAgentEmail(name: string, email: string | undefined): void { this.requireAgent(name).config.identity.email = email || undefined; }
+  updateAgentEmail(name: string, email: string | undefined): void { this.requireAgent(name).setEmail(email || undefined); }
+  updateAgentIdentifyAsAI(name: string, identifyAsAI: boolean | undefined): void { this.requireAgent(name).setIdentifyAsAI(identifyAsAI); }
 
   updateAgentMcpServers(name: string, serverIds: string[] | undefined): void {
     this.requireAgent(name).config.enabledMcpServers = serverIds;

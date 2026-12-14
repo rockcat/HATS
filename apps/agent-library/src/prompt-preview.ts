@@ -26,6 +26,7 @@ export function renderTemplatePrompt(template: PromptSource): string {
     backstory: identity.backstory,
     specialisation: identity.specialisation,
     email: identity.email,
+    identifyAsAI: identity.identifyAsAI,
     hatLabel: hat.label,
     thinkingStyle: hat.thinkingStyle,
     communicationTone: hat.communicationTone,

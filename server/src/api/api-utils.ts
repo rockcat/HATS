@@ -82,6 +82,7 @@ export function buildAgentStatuses(
       visualDescription: a.config.identity.visualDescription,
       backstory: a.config.identity.backstory,
       email: a.config.identity.email,
+      identifyAsAI: a.config.identity.identifyAsAI !== false,
       avatar: a.config.identity.avatar,
       background: (a.config.identity as { background?: string }).background,
       voice: a.config.identity.voice,

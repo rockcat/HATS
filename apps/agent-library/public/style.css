@@ -155,6 +155,8 @@
 .upfront-modes { gap: 16px; margin-bottom: 6px; font-size: 13px; }
 .upfront-modes label { gap: 5px; cursor: pointer; }
 .upfront-modes input { width: auto; }
+.identify-ai { margin-bottom: 12px; }
+.identify-ai input { width: auto; flex: none; }
 .upfront-modes span { margin: 0; }
 
 .tool-picker {

@@ -49,6 +49,8 @@ export function readForm(form) {
       specialisation: value('specialisation'),
       backstory: value('backstory'),
       email: value('email'),
+      // On is the default, so only off is stored.
+      identifyAsAI: form.elements['identifyAsAI']?.checked === false ? false : undefined,
       avatar: value('avatar'),
       background: value('background'),
       voice: value('voice'),
@@ -92,6 +94,8 @@ export function writeForm(form, template) {
   set('visualDescription', template.identity?.visualDescription);
   set('backstory', template.identity?.backstory);
   set('email', template.identity?.email);
+  const identify = form.elements['identifyAsAI'];
+  if (identify) identify.checked = template.identity?.identifyAsAI !== false;
   set('avatar', template.identity?.avatar);
   set('background', template.identity?.background);
   // The speaker list depends on the voice, so it is rebuilt after the voice is

@@ -39,6 +39,7 @@ function fakeTeam(agents: IAgent[]) {
     updateAgentBackground: vi.fn(),
     updateAgentVoice: vi.fn(),
     updateAgentEmail: vi.fn(),
+    updateAgentIdentifyAsAI: vi.fn(),
     updateAgentMaxContextTokens: vi.fn(),
     updateAgentMaxCostPerHour: vi.fn(),
     updateAgentMcpServers: vi.fn(),
@@ -120,6 +121,13 @@ describe('applyDefinition', () => {
     expect(team.map((a) => a.name).sort()).toEqual(['Annie', 'Bo']);
     expect(orch.setProjectGoal).toHaveBeenCalledWith('new goal');
     expect(changes.added.map((a) => a.name)).toEqual(['Bo']);
+  });
+
+  it('applies switching off saying it is an AI', async () => {
+    const { orch, asOrchestrator } = fakeTeam([agent('Ann')]);
+    const wanted = [member('Ann', { identity: { visualDescription: 'x', identifyAsAI: false } })];
+    await applyDefinition(asOrchestrator, definition(wanted), [], { providerFactory, retire: vi.fn() });
+    expect(orch.updateAgentIdentifyAsAI).toHaveBeenCalledWith('Ann', false);
   });
 
   it('applies a change to what a member needs, without telling the team', async () => {

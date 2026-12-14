@@ -18,6 +18,19 @@ async function promptSent(agent: Agent, provider: MockProvider, extras: Partial<
   return provider.calls.at(-1)?.systemPrompt ?? '';
 }
 
+describe('the email address and saying it is an AI', () => {
+  it('take effect on the next message', async () => {
+    const provider = new MockProvider({ content: 'ok' });
+    const agent = makeAgent(provider);
+    agent.setEmail('poppy@example.com');
+    const on = await promptSent(agent, provider);
+    expect(on).toContain('poppy@example.com');
+    expect(on).toContain('Always identify yourself as an AI agent');
+    agent.setIdentifyAsAI(false);
+    expect(await promptSent(agent, provider)).toContain('Do not volunteer that you are an AI');
+  });
+});
+
 describe('which prompt an agent is given', () => {
   it('is the full one by default', async () => {
     const provider = new MockProvider({ content: 'ok' });

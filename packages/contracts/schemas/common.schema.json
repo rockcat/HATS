@@ -45,6 +45,10 @@
           "description": "Agent's own address, used as the From address for email MCP servers.",
           "format": "email"
         },
+        "identifyAsAI": {
+          "type": "boolean",
+          "description": "Whether the agent says it is an AI when it writes to people. True when absent."
+        },
         "avatar": {
           "type": "string",
           "description": "GLB filename from the avatar catalogue, e.g. 'morgan.glb'.",

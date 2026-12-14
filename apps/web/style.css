@@ -2204,6 +2204,24 @@ header h1 {
   font-size: 11px;
   font-family: inherit;
 }
+/* Whether the agent says it is an AI, beside its email */
+.agent-config-ai {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text-muted); white-space: nowrap; cursor: pointer;
+}
+.agent-config-switch {
+  appearance: none; width: 28px; height: 16px; margin: 0; padding: 2px; flex-shrink: 0;
+  border-radius: 8px; background: var(--border); cursor: pointer; transition: background 0.2s;
+}
+.agent-config-switch::before {
+  content: ''; display: block; width: 12px; height: 12px;
+  border-radius: 50%; background: white; transition: transform 0.2s;
+}
+.agent-config-switch:checked { background: var(--hat-green); }
+.agent-config-switch:checked::before { transform: translateX(12px); }
+.agent-config-switch:focus-visible { outline: 2px solid var(--hat-blue); outline-offset: 2px; }
+.agent-config-ai:has(:disabled) { opacity: 0.5; cursor: default; }
+.agent-config-switch:disabled { cursor: default; }
 .agent-config-limit {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 11px; color: var(--text-muted); white-space: nowrap;

@@ -513,6 +513,8 @@ export class ExternalAgent implements IAgent {
     this.config.identity.voice = v;
     this.config.identity.speakerName = sn;
   }
+  setEmail(e: string | undefined): void { this.config.identity.email = e; }
+  setIdentifyAsAI(v: boolean | undefined): void { this.config.identity.identifyAsAI = v; }
   setMaxContextTokens(_v: number | undefined): void {}
   setMaxCostPerHour(_v: number | undefined): void {}
   setUpfrontTools(_selectors: string[] | undefined): void {}

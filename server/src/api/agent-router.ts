@@ -378,9 +378,13 @@ export class AgentRouter {
     if (pathname.match(/^\/api\/agents\/[^/]+\/email$/) && method === 'PATCH') {
       const agentName = decodeURIComponent(pathname.slice('/api/agents/'.length, -'/email'.length));
       const body = await readBody(req);
-      const { email } = JSON.parse(body) as { email?: string };
+      const { email, identifyAsAI } = JSON.parse(body) as { email?: string; identifyAsAI?: boolean };
+      if (identifyAsAI !== undefined && typeof identifyAsAI !== 'boolean') { json(res, 400, { error: 'identifyAsAI must be true or false' }); return true; }
       try {
-        orch.updateAgentEmail(resolveAgentName(agentName), email?.trim() || undefined);
+        const resolved = resolveAgentName(agentName);
+        // No email clears it, unless only the switch was sent.
+        if (email !== undefined || identifyAsAI === undefined) orch.updateAgentEmail(resolved, email?.trim() || undefined);
+        if (identifyAsAI !== undefined) orch.updateAgentIdentifyAsAI(resolved, identifyAsAI);
         sseBroadcast({ type: 'agent_update', agents: this.deps.buildAgentStatuses() }); saveCurrentState().catch(() => {}); json(res, 200, { ok: true });
       } catch (err) { json(res, 400, { error: (err as Error).message }); }
       return true;

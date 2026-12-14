@@ -493,6 +493,7 @@ components:
         specialisation: { type: string }
         backstory: { type: string }
         email: { type: string, format: email }
+        identifyAsAI: { type: boolean, description: 'Whether the agent says it is an AI when it writes to people; true when absent' }
         avatar: { type: string }
         background: { type: string }
         voice: { type: string }

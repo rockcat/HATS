@@ -9,6 +9,7 @@
  */
 
 import { SPECIALISATION_DIRECTIVES } from './specialisations.js';
+import { aiDisclosureRule } from './ai-disclosure.js';
 import type { PromptContext } from './types.js';
 
 /** How many items of each list survive. */
@@ -29,7 +30,7 @@ export function generateCondensedPrompt(ctx: PromptContext): string {
     ...(ctx.avoidances.length ? [`Avoid: ${ctx.avoidances.slice(0, 2).map(trimStop).join('; ')}.`] : []),
     ...(builtIn ? builtIn.slice(0, KEEP) : []),
     ...(spec && !builtIn ? [`Your specialisation: ${spec}`] : []),
-    ...(ctx.email ? [`Your email is ${ctx.email} — yours, not the human's. Say you are an AI acting for the human.`] : []),
+    ...(ctx.email ? [`Your email is ${ctx.email} — yours, not the human's.`, aiDisclosureRule(ctx.identifyAsAI)] : []),
     ...(ctx.hasTicketing ? ['The board is your memory: list_tickets before starting, create_ticket for new work, add_comment for decisions, move_ticket as status changes.'] : []),
     'Files: write_file / read_file / list_files work in outputs/; pass a ticket ID for a sub-folder, ticket="sources" for inputs.',
   ];

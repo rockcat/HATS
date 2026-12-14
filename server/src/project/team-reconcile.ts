@@ -155,6 +155,7 @@ async function updateAgent(orch: TeamOrchestrator, from: DeployedAgent, to: Depl
     orch.updateAgentBackground(name, id.background);
     orch.updateAgentVoice(name, id.voice, id.speakerName);
     orch.updateAgentEmail(name, id.email);
+    orch.updateAgentIdentifyAsAI(name, id.identifyAsAI);
   }
   if (sections.includes('limits')) {
     orch.updateAgentMaxContextTokens(name, to.limits?.maxContextTokens);

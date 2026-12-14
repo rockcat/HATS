@@ -720,11 +720,11 @@ paths:
   /api/agents/{name}/email:
     patch:
       tags: [Agents]
-      summary: Set the agent's email address
+      summary: Set the agent's email address, and whether it says it is an AI
       operationId: setAgentEmail
       parameters: [{ $ref: '#/components/parameters/agent' }]
-      requestBody: { content: { application/json: { schema: { type: object, properties: { email: { type: string } } } } } }
-      responses: { '200': { $ref: '#/components/responses/Json' } }
+      requestBody: { content: { application/json: { schema: { type: object, properties: { email: { type: string, description: 'Absent clears it, unless identifyAsAI is sent' }, identifyAsAI: { type: boolean, description: 'Absent leaves it as it is' } } } } } }
+      responses: { '200': { $ref: '#/components/responses/Json' }, '400': { $ref: '#/components/responses/BadRequest' } }
   /api/agents/{name}/avatar:
     patch:
       tags: [Agents]

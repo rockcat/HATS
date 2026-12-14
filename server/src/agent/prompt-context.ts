@@ -36,6 +36,7 @@ export function promptContextFor(config: AgentConfig, hasTicketing: boolean, ove
     projectGoal: config.projectGoal,
     specialisation: overrides.specialisation !== undefined ? overrides.specialisation : config.identity.specialisation,
     email: config.identity.email,
+    identifyAsAI: config.identity.identifyAsAI,
     instructions: overrides.instructions !== undefined ? overrides.instructions : config.instructions,
     hasTicketing,
   };

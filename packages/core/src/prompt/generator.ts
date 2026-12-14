@@ -1,6 +1,7 @@
 import { PromptContext, SystemPrompt } from './types.js';
 import { SPECIALISATION_DIRECTIVES } from './specialisations.js';
 import { generateCondensedPrompt } from './condensed.js';
+import { aiDisclosureRule } from './ai-disclosure.js';
 
 export { SPECIALISATION_DIRECTIVES };
 
@@ -99,8 +100,8 @@ function buildDirectives(ctx: PromptContext): string {
       `Only check email when it is relevant to the current task or you have been explicitly asked to do so — do not check on every interaction. `,
       `When replying, use the email at which the message was received. `,
       `Only use the human's email when replying to messages where it is appropriate.`,
-      `Always be clear that you are an AI agent acting/communicating on behalf of the human.`,
-      `When dealing with tickets, always check that a ticket has status 'Ready' or 'In Progress' before working on it and never re-open a closed ticket.` 
+      `When dealing with tickets, always check that a ticket has status 'Ready' or 'In Progress' before working on it and never re-open a closed ticket.`,
+      aiDisclosureRule(ctx.identifyAsAI),
     );
   }
   return `## Your directives\n\n${items.map((d) => `- ${d}`).join('\n')}`;
