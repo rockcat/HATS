@@ -4,7 +4,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { AgentGoogleTokenStore } from './agent-google-token-store.js';
 import { GoogleTokenStore } from './google-token-store.js';
-import { GOOGLE_FRESH_FOR_MS, GOOGLE_REFRESH_MS, refreshAgentGoogleServers } from './google-agent-refresh.js';
+import { GOOGLE_FRESH_FOR_MS, GOOGLE_REFRESH_MS, refreshAgentGoogleServers, refreshTeamGoogleServers } from './google-agent-refresh.js';
 
 let dir: string;
 beforeEach(async () => {
@@ -51,7 +51,7 @@ describe('keeping a token fresh until the next refresh', () => {
 
 describe('refreshAgentGoogleServers', () => {
   const team = (held: Record<string, Record<string, string>> = {}, disabled: string[] = []) => ({
-    getAgent: vi.fn((name: string) => (name === 'Poppy' ? {} : undefined)) as never,
+    listAgents: () => [{ name: 'Poppy' }, { name: 'Rhoda' }],
     enablePersonalMcp: vi.fn(async (_agent: string, _id: string, _creds: Record<string, string>) => {}),
     getPersonalMcpCredentials: () => held,
     getDisabledPersonalMcpServers: () => new Set(disabled),
@@ -71,11 +71,21 @@ describe('refreshAgentGoogleServers', () => {
     expect(started(t)).not.toContain('google-gmail-personal');
   });
 
-  it('carries on when one server fails, and ignores an agent not on this team', async () => {
+  it('carries on when one server fails', async () => {
     const t = team();
     t.enablePersonalMcp.mockRejectedValueOnce(new Error('401'));
     await refreshAgentGoogleServers(t, 'Poppy', 'new');
     expect(started(t)).toHaveLength(5);
-    expect(await refreshAgentGoogleServers(t, 'Ghost', 'new')).toBe(false);
+  });
+
+  it('finds the agent by its own name, from a sign-in saved to disk', async () => {
+    // The store files it under "poppy". Asking the team for that found nobody.
+    await new AgentGoogleTokenStore(dir).saveTokens('Poppy', 'old', 'refresh', -60);
+    const saved = new AgentGoogleTokenStore(dir);
+    await saved.loadAll();
+    const t = team({ 'google-gmail-personal': { GOOGLE_GMAIL_ACCESS_TOKEN: 'old' } });
+    expect(await refreshTeamGoogleServers(t, saved)).toBe(true);
+    expect(t.enablePersonalMcp.mock.calls.map((c) => c[0])).toEqual(Array(5).fill('Poppy'));
+    expect(t.enablePersonalMcp).toHaveBeenCalledWith('Poppy', 'google-gmail-personal', { GOOGLE_GMAIL_ACCESS_TOKEN: 'new' });
   });
 });

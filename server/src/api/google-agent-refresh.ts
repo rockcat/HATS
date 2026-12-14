@@ -1,4 +1,5 @@
 import { GOOGLE_PERSONAL_MCPS } from './google-oauth-router.js';
+import type { AgentGoogleTokenStore } from './agent-google-token-store.js';
 import { log } from '../../../packages/core/src/logger.js';
 import type { TeamOrchestrator } from '../orchestrator/orchestrator.js';
 
@@ -13,7 +14,25 @@ export const GOOGLE_REFRESH_MS = 45 * 60 * 1000;
 export const GOOGLE_FRESH_FOR_MS = GOOGLE_REFRESH_MS + 5 * 60 * 1000;
 
 type Orchestrator = Pick<TeamOrchestrator,
-  'getAgent' | 'enablePersonalMcp' | 'getPersonalMcpCredentials' | 'getDisabledPersonalMcpServers'>;
+  'enablePersonalMcp' | 'getPersonalMcpCredentials' | 'getDisabledPersonalMcpServers'>;
+
+/**
+ * Renew the Google sign-in of every agent on the team that has one.
+ *
+ * Goes by the team's names, not the token store's: the store keeps them in
+ * lower case, and the team finds an agent only by its exact name.
+ */
+export async function refreshTeamGoogleServers(
+  orchestrator: Orchestrator & { listAgents(): ReadonlyArray<{ name: string }> },
+  tokens: Pick<AgentGoogleTokenStore, 'getAccessToken'>,
+): Promise<boolean> {
+  let changed = false;
+  for (const { name } of orchestrator.listAgents()) {
+    const token = await tokens.getAccessToken(name, GOOGLE_FRESH_FOR_MS);
+    if (token && await refreshAgentGoogleServers(orchestrator, name, token)) changed = true;
+  }
+  return changed;
+}
 
 /**
  * Give an agent's own Google servers a refreshed token, restarting each.
@@ -24,7 +43,6 @@ type Orchestrator = Pick<TeamOrchestrator,
 export async function refreshAgentGoogleServers(
   orchestrator: Orchestrator, agentName: string, accessToken: string,
 ): Promise<boolean> {
-  if (!orchestrator.getAgent(agentName)) return false;
   const disabled = orchestrator.getDisabledPersonalMcpServers(agentName);
   const held = orchestrator.getPersonalMcpCredentials(agentName);
   let changed = false;

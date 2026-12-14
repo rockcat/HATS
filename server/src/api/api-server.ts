@@ -31,7 +31,7 @@ import { AgentDefinitionStore } from './agent-store.js';
 import { ScheduledActionStore } from './scheduled-action-store.js';
 import { GoogleTokenStore } from './google-token-store.js';
 import { AgentGoogleTokenStore } from './agent-google-token-store.js';
-import { GOOGLE_FRESH_FOR_MS, GOOGLE_REFRESH_MS, refreshAgentGoogleServers } from './google-agent-refresh.js';
+import { GOOGLE_FRESH_FOR_MS, GOOGLE_REFRESH_MS, refreshTeamGoogleServers } from './google-agent-refresh.js';
 import { GoogleOAuthRouter, GOOGLE_PERSONAL_MCPS } from './google-oauth-router.js';
 import { runtimeDir } from '../../../packages/core/src/runtime-dir.js';
 import { UserStore } from '../../../packages/auth/src/user-store.js';
@@ -854,12 +854,7 @@ export class APIServer {
   /** Write a fresh access token into all five personal Google MCP credentials for one agent. */
   /** Renew each agent's own Google sign-in, and restart its servers on the new token. */
   private async refreshAgentGoogleTokens(): Promise<void> {
-    let changed = false;
-    for (const agentName of this.agentGoogleTokenStore.listAgents()) {
-      const token = await this.agentGoogleTokenStore.getAccessToken(agentName, GOOGLE_FRESH_FOR_MS);
-      if (token && await refreshAgentGoogleServers(this.orchestrator, agentName, token)) changed = true;
-    }
-    if (!changed) return;
+    if (!(await refreshTeamGoogleServers(this.orchestrator, this.agentGoogleTokenStore))) return;
     this.saveCurrentState().catch(() => {});
     this.sseBroadcast({ type: 'agent_update', agents: buildAgentStatuses(this.orchestrator, this.agentActivity) });
   }
