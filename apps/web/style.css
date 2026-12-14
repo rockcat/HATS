@@ -871,7 +871,6 @@ header h1 {
   border: 1px solid var(--border-hover);
   border-radius: 10px;
   width: 100%;
-  max-width: 640px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -2950,7 +2949,6 @@ button.request-ticket-ref:hover { text-decoration: underline; }
 .request-response-text { font-size: 11px; color: var(--text); white-space: pre-wrap; line-height: 1.4; }
 
 .file-viewer-modal {
-  width: min(860px, 92vw);
   max-height: 88vh;
   display: flex;
   flex-direction: column;
