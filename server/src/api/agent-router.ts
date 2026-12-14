@@ -12,7 +12,8 @@ import { getCatalogue } from '../../../packages/core/src/mcp/catalogue-store.js'
 import { debugState } from '../providers/debug-state.js';
 import { HatType } from '../../../packages/core/src/hats/types.js';
 import { SPECIALISATION_DIRECTIVES, generateSystemPrompt } from '../../../packages/core/src/prompt/generator.js';
-import { mergeHatDefinitions } from '../../../packages/core/src/hats/definitions.js';
+import { promptContext } from '../../../packages/core/src/prompt/context.js';
+import { promptEdits } from './prompt-edits.js';
 import { personasByHat } from '../../../packages/core/src/hats/personas.js';
 import { getPricingTable, FREE_PROVIDERS, reloadPricingFromFile } from '../providers/pricing.js';
 import { getToolsForHat } from '../../../packages/core/src/tools/definitions.js';
@@ -204,20 +205,10 @@ export class AgentRouter {
     // Standalone prompt preview — no running agent required; all params from query string
     if (pathname === '/api/prompt-preview' && method === 'GET') {
       const hatParams = url.searchParams.getAll('hat') as HatType[];
-      const nameParam = url.searchParams.get('name') ?? 'Agent';
-      const specParam = url.searchParams.get('specialisation') ?? undefined;
-      const backstory = url.searchParams.get('backstory') ?? undefined;
-      const visualDescription = url.searchParams.get('visualDescription') ?? '';
       try {
-        const hat    = mergeHatDefinitions(hatParams.length > 0 ? hatParams : ['white' as HatType]);
-        const prompt = generateSystemPrompt({
-          name: nameParam, visualDescription, backstory,
-          hatLabel: hat.label, coreTrait: hat.coreTrait, thinkingStyle: hat.thinkingStyle,
-          communicationTone: hat.communicationTone, directives: hat.directives,
-          avoidances: hat.avoidances, teamRole: hat.teamRole,
-          specialisation: specParam,
-        });
-        const toolsJson = JSON.stringify(getToolsForHat(hatParams.length > 0 ? hatParams : ['white' as HatType]));
+        const hats   = hatParams.length > 0 ? hatParams : ['white' as HatType];
+        const prompt = generateSystemPrompt(promptContext(hats, { name: 'Agent', ...promptEdits(url.searchParams) }));
+        const toolsJson = JSON.stringify(getToolsForHat(hats));
         json(res, 200, { prompt: prompt.text, condensed: prompt.condensed, sections: prompt.sections, toolsChars: toolsJson.length });
       } catch (err) { json(res, 400, { error: (err as Error).message }); }
       return true;
@@ -226,16 +217,14 @@ export class AgentRouter {
     if (pathname.match(/^\/api\/agents\/[^/]+\/prompt-preview$/) && method === 'GET') {
       const agentName = decodeURIComponent(pathname.slice('/api/agents/'.length, -'/prompt-preview'.length));
       const hatParams = url.searchParams.getAll('hat') as HatType[];
-      const specParam = url.searchParams.get('specialisation') ?? undefined;
-      const nameParam = url.searchParams.get('name') ?? undefined;
-      const instructionsParam = url.searchParams.get('instructions') ?? undefined;
+      const instructions = url.searchParams.get('instructions') ?? undefined;
       try {
         const resolved = resolveAgentName(agentName);
         const agent    = orch.getAgent(resolved);
         if (!agent) { json(res, 404, { error: `Agent "${agentName}" not found` }); return true; }
         if (!agent.previewPrompt) { json(res, 400, { error: 'This agent has no prompt of its own' }); return true; }
         const hatTypes = hatParams.length > 0 ? hatParams : agent.hatType;
-        const prompt   = agent.previewPrompt({ hatTypes, name: nameParam, specialisation: specParam, instructions: instructionsParam });
+        const prompt   = agent.previewPrompt({ hatTypes, instructions, ...promptEdits(url.searchParams) });
         const toolsJson2 = JSON.stringify(getToolsForHat(hatTypes));
         json(res, 200, {
           prompt: prompt.text, condensed: prompt.condensed, sections: prompt.sections, toolsChars: toolsJson2.length,

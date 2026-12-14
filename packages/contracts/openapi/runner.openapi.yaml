@@ -633,6 +633,10 @@ paths:
         - { $ref: '#/components/parameters/agent' }
         - { name: specialisation, in: query, schema: { type: string } }
         - { name: name, in: query, schema: { type: string } }
+        - { name: email, in: query, schema: { type: string } }
+        - { name: identifyAsAI, in: query, schema: { type: boolean } }
+        - { name: backstory, in: query, schema: { type: string } }
+        - { name: visualDescription, in: query, schema: { type: string } }
         - { name: instructions, in: query, schema: { type: string } }
       responses: { '200': { $ref: '#/components/responses/Json' } }
   /api/prompt-preview:
@@ -645,6 +649,8 @@ paths:
         - { name: specialisation, in: query, schema: { type: string } }
         - { name: backstory, in: query, schema: { type: string } }
         - { name: visualDescription, in: query, schema: { type: string } }
+        - { name: email, in: query, schema: { type: string } }
+        - { name: identifyAsAI, in: query, schema: { type: boolean } }
       responses: { '200': { $ref: '#/components/responses/Json' } }
   /api/agents/{name}/prompt:
     patch:

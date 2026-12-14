@@ -56,6 +56,19 @@ describe('which prompt an agent is given', () => {
     expect(await promptSent(agent, provider, { isScheduled: true, promptMode: 'full' })).toBe(agent.previewPrompt().text);
   });
 
+  it('previews an unsaved email and AI switch, exactly as they would be once applied', () => {
+    const agent = makeAgent(new MockProvider({ content: 'ok' }));
+    const before = agent.previewPrompt();
+    const draft = agent.previewPrompt({ email: 'poppy@example.com', identifyAsAI: false });
+    expect(agent.previewPrompt()).toEqual(before);
+    agent.setEmail('poppy@example.com');
+    agent.setIdentifyAsAI(false);
+    expect(draft).toEqual(agent.previewPrompt());
+    expect(draft.text).toContain('poppy@example.com');
+    // Cleared in the form, it is gone from the preview too.
+    expect(agent.previewPrompt({ email: '' }).text).not.toContain('poppy@example.com');
+  });
+
   it('previews unsaved instructions without changing what the agent is given', () => {
     const agent = makeAgent(new MockProvider({ content: 'ok' }), { instructions: 'Saved.' });
     expect(agent.previewPrompt({ instructions: 'Draft.' }).text).toContain('Draft.');

@@ -10,6 +10,7 @@ const MODES = ['full', 'condensed'];
 let _name = null;
 let _latest = null;
 let _timer = null;
+let _request = 0;
 
 const el = id => document.getElementById(id);
 const selectedMode = () => MODES[Number(el('agent-config-prompt-mode')?.value ?? 0)] ?? 'full';
@@ -32,10 +33,16 @@ function render() {
 async function refresh() {
   if (!_name) return;
   const name = _name;
-  const params = new URLSearchParams({ instructions: el('agent-config-instructions')?.value ?? '' });
+  const request = ++_request;
+  // What is in the form now, saved or not: what Apply would give the agent.
+  const params = new URLSearchParams({
+    instructions: el('agent-config-instructions')?.value ?? '',
+    email: el('agent-config-email')?.value ?? '',
+    identifyAsAI: String(el('agent-config-identify-ai')?.checked ?? true),
+  });
   try {
     const data = await fetch(`/api/agents/${encodeURIComponent(name)}/prompt-preview?${params}`).then(r => r.json());
-    if (name !== _name) return; // another agent was opened meanwhile
+    if (name !== _name || request !== _request) return; // another agent was opened, or a newer edit asked
     _latest = data.error ? null : data;
   } catch {
     _latest = null;
@@ -59,10 +66,13 @@ export function bindAgentPrompt(name, agent) {
 /** Wire the inputs once; called from initAgentDetail. */
 export function initAgentPrompt() {
   el('agent-config-prompt-mode')?.addEventListener('input', render);
-  el('agent-config-instructions')?.addEventListener('input', () => {
-    clearTimeout(_timer);
-    _timer = setTimeout(refresh, 400);
-  });
+  for (const id of ['agent-config-instructions', 'agent-config-email']) {
+    el(id)?.addEventListener('input', () => {
+      clearTimeout(_timer);
+      _timer = setTimeout(refresh, 400);
+    });
+  }
+  el('agent-config-identify-ai')?.addEventListener('change', refresh);
 }
 
 /** Save what is in the fields; part of the Configure panel's Apply. */

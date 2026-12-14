@@ -622,7 +622,7 @@ export class Agent implements IAgent {
   }
 
   private buildSystemPrompt(mode = this.config.promptMode): string {
-    const prompt = generateSystemPrompt(promptContextFor(this.config, this.hasTicketing()));
+    const prompt = this.previewPrompt();
     return mode === 'condensed' ? prompt.condensed : prompt.text;
   }
 
