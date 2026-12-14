@@ -871,6 +871,7 @@ header h1 {
   border: 1px solid var(--border-hover);
   border-radius: 10px;
   width: 100%;
+  max-width: 640px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -2949,16 +2950,27 @@ button.request-ticket-ref:hover { text-decoration: underline; }
 .request-response-text { font-size: 11px; color: var(--text); white-space: pre-wrap; line-height: 1.4; }
 
 .file-viewer-modal {
-  max-height: 88vh;
-  display: flex;
-  flex-direction: column;
+  width: 90vw;
+  max-width: none;
+  height: 90vh;
+  flex-shrink: 0;
 }
 
 .file-viewer-body {
   flex: 1;
   overflow: auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
+/* In the window a preview fills what is left, whatever height it has in the Files page. */
+.file-viewer-body > .file-viewer-iframe,
+.file-viewer-body > .file-viewer-img-wrap,
+.file-viewer-body > .file-viewer-media,
+.file-viewer-body > .file-viewer-chart { flex: 1 1 0; min-height: 0; height: auto; box-sizing: border-box; }
+.file-viewer-body .file-viewer-img,
+.file-viewer-body .file-viewer-video { max-height: 100%; }
+.file-viewer-body > iframe[hidden] { display: none; }
 
 .file-viewer-iframe {
   width: 100%;
