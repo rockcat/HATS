@@ -178,7 +178,8 @@ header h1 {
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-  width: 240px;
+  /* Room for a name, its status and two buttons. */
+  width: 320px;
   overflow: hidden;
 }
 
@@ -276,7 +277,7 @@ header h1 {
 .runner-row--open { cursor: pointer; }
 .runner-row-name {
   flex: 1;
-  min-width: 0;
+  min-width: 4em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

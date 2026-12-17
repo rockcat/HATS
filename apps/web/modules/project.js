@@ -1,6 +1,7 @@
 // ── Project switcher & goal bar ───────────────────────────────────────────────
 
-import { hasRunnerManager, loadRunnerList, openRunnerFor, takeRequestedProject } from './runner-switcher.js';
+import { allowOpenHere, hasRunnerManager, loadRunnerList, openRunnerFor, takeRequestedProject } from './runner-switcher.js';
+import { currentUser } from './auth.js';
 import { initProjectTransfer } from './project-transfer.js';
 
 // Injected at init time to avoid circular deps with sse.js.
@@ -124,6 +125,7 @@ export function initProjectBadge() {
         onImported: () => (runnerMode ? loadRunnerList(currentProjectId) : loadProjectList()),
       });
       if (runnerMode) {
+        allowOpenHere(currentUser?.role === 'admin' && !locked);
         enterRunnerMode();
         if (requested) await openRunnerFor(requested, id);
       } else if (locked) {

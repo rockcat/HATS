@@ -27,6 +27,8 @@ import { EmailAllowlistRouter } from './email-allowlist-router.js';
 import { MCPCatalogueRouter } from './mcp-catalogue-router.js';
 import { handleOrchestratorEvent, bufferAgentFeedEvent } from './event-handler.js';
 import { executeProjectSwitch } from './project-switcher.js';
+import { rememberStartupProject, StartupProjectRouter } from './startup-project-router.js';
+import { ProjectServerClient } from '../../../packages/clients/src/project-server-client.js';
 import { AgentDefinitionStore } from './agent-store.js';
 import { ScheduledActionStore } from './scheduled-action-store.js';
 import { GoogleTokenStore } from './google-token-store.js';
@@ -161,6 +163,8 @@ export class APIServer {
   private emailAllowlistStore: EmailAllowlistStore;
   private emailAllowlistRouter: EmailAllowlistRouter;
   private projectTransferRouter: ProjectTransferRouter;
+  private startupProjectRouter: StartupProjectRouter;
+  private startupProjectServer: ProjectServerClient | null;
   private agentFeeds = new Map<string, StoredEvent[]>();
   private readonly FEED_LIMIT = 200;
   private nudgeScheduler: ReturnType<typeof setInterval> | null = null;
@@ -269,6 +273,21 @@ export class APIServer {
       isAdmin:          (req) => sessionOf(req)?.role === 'admin',
       json: (r, s, b) => self.json(r, s, b),
       readBodyBuffer,
+    });
+    this.startupProjectServer = config.projectServerUrl ? new ProjectServerClient(config.projectServerUrl) : null;
+    this.startupProjectRouter = new StartupProjectRouter({
+      projectServer:    self.startupProjectServer,
+      projectsRoot:     () => self.projectsRoot,
+      currentProjectId: () => self.projectId,
+      locked:           () => projectLocked(),
+      // In a container Docker starts a runner that exits again; the SIGTERM
+      // handler saves first. Anywhere else nothing would start it.
+      restart: process.env['HATS_HEADLESS'] === '1' && fs.existsSync('/.dockerenv')
+        ? () => { process.kill(process.pid, 'SIGTERM'); }
+        : null,
+      isAdmin:  (req) => sessionOf(req)?.role === 'admin',
+      json:     (r, s, b) => self.json(r, s, b),
+      readBody,
     });
     this.docsUrls = { projectServerUrl: config.projectServerUrl ?? null, agentLibraryUrl: config.agentLibraryUrl ?? null };
     this.serviceStatusRouter = new ServiceStatusRouter({
@@ -768,6 +787,7 @@ export class APIServer {
     if (await this.serviceStatusRouter.handleRoutes(pathname, method, req, res))      return;
     if (await handleDocsRoutes({ ...this.docsUrls, json: (r, s, b) => this.json(r, s, b) }, pathname, method, req, res)) return;
     if (await this.projectTransferRouter.handleRoutes(pathname, method, url, req, res)) return;
+    if (await this.startupProjectRouter.handleRoutes(pathname, method, req, res)) return;
     if (await this.projectManager.handleRoutes(pathname, method, url, req, res))      return;
     if (await this.agentTransferRouter.handleRoutes(pathname, method, url, req, res)) return;
     if (await this.agentRouter.handleRoutes(pathname, method, url, req, res))         return;
@@ -979,5 +999,10 @@ export class APIServer {
       projectSwitchCallback: this.projectSwitchCallback,
       agentStore: this.agentStore,
     });
+    // The project a runner was switched to is the one it starts with next time.
+    await rememberStartupProject(newId, {
+      projectServer: this.startupProjectServer,
+      projectsRoot:  () => this.projectsRoot,
+    }).catch(() => {});
   }
 }

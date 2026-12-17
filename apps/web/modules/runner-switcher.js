@@ -8,6 +8,11 @@
 // Without one, project.js switches projects inside this runner, as before.
 
 import { browserUrl } from './services.js';
+import { openHere } from './startup-project.js';
+
+/** True on the main runner for an admin: another project can be opened here. */
+let canOpenHere = false;
+export function allowOpenHere(allowed) { canOpenHere = allowed; }
 
 const POLL_MS  = 2_000;
 const START_MS = 120_000;
@@ -113,6 +118,12 @@ function projectRow(project, currentId, canLaunch) {
   if (canStop) row.appendChild(button('Stop', () => void stopRunner(id, name, isCurrent, status)));
 
   if (isCurrent) return row;
+
+  // Not one running on its own runner: two runners must never hold one project.
+  if (canOpenHere && runner?.status !== 'running' && runner?.status !== 'starting') {
+    const currentName = document.querySelector('.runner-row.active .runner-row-name')?.textContent ?? currentId;
+    row.appendChild(button('Open here', () => void openHere(id, name, currentName)));
+  }
 
   if (runner?.status === 'running') {
     row.classList.add('runner-row--open');
