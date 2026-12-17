@@ -47,10 +47,12 @@ bash install.sh
 
 ### What it asks you
 
-1. **Your Anthropic API key.** Paste it, or press Enter to add a key later.
-2. **A password for the dashboard.** You'll use it to sign in, so choose one
-   and keep it. If you press Enter it will be `changeme`, which you should
-   change.
+It asks only for **your Anthropic API key.** Paste it, or press Enter to add a
+key later.
+
+It makes up a password for the dashboard itself, and shows it when it
+finishes. Note it down, or find it later in the `.env` file on the
+`HATS_ADMIN_PASSWORD` line.
 
 Then it downloads HATS and a set of voices for your agents, starts everything,
 and waits until it is ready. This takes a few minutes the first time. When it
@@ -65,7 +67,9 @@ there, and your team's work is in `data`.
 Open **<http://localhost:3001>** in your browser and sign in:
 
 - **Username:** `admin`
-- **Password:** the one you chose in the installer
+- **Password:** the one the installer showed you
+
+Change it to one of your own under **Settings**, **Users**, **Change password**.
 
 This is your team's dashboard.
 
@@ -110,7 +114,7 @@ Agents you'd like to use again in other projects can be kept in the
 
 ## Adding keys later
 
-To add an OpenAI, Gemini or other key, or change your password:
+To add an OpenAI, Gemini or other key:
 
 1. Open the `.env` file in your HATS folder (`C:\hats\.env` on Windows) in a
    text editor such as Notepad.

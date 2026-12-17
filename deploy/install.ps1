@@ -60,16 +60,32 @@ if (Test-Path $compose) { Copy-Item $compose "$compose.previous" -Force }
 Get-RepoFile 'deploy/docker-compose.yml' $compose
 Write-Host 'docker-compose.yml: up to date'
 
+# A random password of 20 letters and digits. Bytes that would favour some
+# characters over others are thrown away rather than wrapped round.
+function New-RandomPassword {
+  $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+  $byte = New-Object byte[] 1
+  $out = ''
+  while ($out.Length -lt 20) {
+    $rng.GetBytes($byte)
+    if ($byte[0] -lt 248) { $out += $chars[$byte[0] % 62] }
+  }
+  $out
+}
+
 $envFile = Join-Path $Dir '.env'
+$adminPassword = $null
 if (Test-Path $envFile) {
   Write-Host '.env: kept as it is'
 } else {
   Get-RepoFile 'deploy/.env.example' $envFile
   $anthropic = Read-Host 'Anthropic API key (Enter to fill in later)'
-  $adminPassword = Read-Host 'Password for the dashboard admin (Enter for "changeme")'
+  # Never a known default: the dashboard is reachable from the network.
+  $adminPassword = New-RandomPassword
   $text = Get-Content $envFile -Raw
   if ($anthropic) { $text = $text -replace '(?m)^ANTHROPIC_API_KEY=.*$', "ANTHROPIC_API_KEY=$anthropic" }
-  if ($adminPassword) { $text = $text -replace '(?m)^HATS_ADMIN_PASSWORD=.*$', "HATS_ADMIN_PASSWORD=$adminPassword" }
+  $text = $text -replace '(?m)^HATS_ADMIN_PASSWORD=.*$', "HATS_ADMIN_PASSWORD=$adminPassword"
   $text = $text -replace '(?m)^HATS_VERSION=.*$', "HATS_VERSION=$Version"
   [IO.File]::WriteAllText($envFile, $text)
   Write-Host ".env: written. Add your other keys to $envFile"
@@ -116,7 +132,19 @@ Step 'Pulling images'
 docker compose -f $compose pull
 if ($LASTEXITCODE -ne 0) { Fail 'Could not pull the images.' }
 
-if ($NoStart) { Write-Host "`nInstalled. Start it with: docker compose -f $compose up -d"; exit 0 }
+function Show-Password {
+  if (-not $adminPassword) { return }
+  Write-Host @"
+
+Sign in as admin, with this password:
+
+  $adminPassword
+
+It is also in $envFile. Change it in the dashboard: Settings, Users.
+"@ -ForegroundColor Yellow
+}
+
+if ($NoStart) { Show-Password; Write-Host "`nInstalled. Start it with: docker compose -f $compose up -d"; exit 0 }
 
 Step 'Starting'
 docker compose -f $compose up -d
@@ -146,3 +174,4 @@ then put the zip in $Dir\data and run:
 
 Update later by running this script again.
 "@ -ForegroundColor Green
+Show-Password

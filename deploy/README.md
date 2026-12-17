@@ -23,7 +23,7 @@ Linux or Mac:
 bash install.sh
 ```
 
-The installer asks for your Anthropic key and an admin password. It then:
+The installer asks for your Anthropic key, and makes a random password for the `admin` user: it shows it at the end, and keeps it in `.env`. Change it in the dashboard under Settings, Users. It then:
 
 1. creates the installation folder, `C:\hats` or `~/hats`;
 2. downloads voices and the images;
