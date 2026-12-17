@@ -9,6 +9,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { log } from '../../../packages/core/src/logger.js';
 import { ArchiveError } from '../project/project-archive.js';
+import { runnerStoresFor } from '../project/runner-stores.js';
 import {
   exportProject, importProject, TransferConflict, TransferNotFound, type TransferDeps,
 } from '../project/project-transfer.js';
@@ -28,13 +29,19 @@ export function transferDepsFrom(source: {
   projectsRoot: string | null;
   agentStore: AgentDefinitionStore | null;
   actionStore: ScheduledActionStore | null;
+  /**
+   * Set when each project runs on a runner of its own, which keeps its own
+   * credentials: the project this runner holds, whose are its own.
+   */
+  runnerPerProject?: { currentProjectId: string };
 }): TransferDeps | null {
   const { projectServerUrl, agentLibraryUrl, projectsRoot, agentStore, actionStore } = source;
+  const dataRoot = runtimeDir();
   if (!projectServerUrl || !agentLibraryUrl || !projectsRoot || !actionStore) return null;
   if (!agentStore?.secretsFor || !agentStore.setSecrets) return null;
-  return {
+  const deps: TransferDeps = {
     projectsRoot,
-    dataRoot: runtimeDir(),
+    dataRoot,
     projectServer: new ProjectServerClient(projectServerUrl, SERVICE_TIMEOUT_MS),
     library: new AgentLibraryClient(agentLibraryUrl, SERVICE_TIMEOUT_MS),
     secrets: {
@@ -42,7 +49,24 @@ export function transferDepsFrom(source: {
       set: (id, secrets) => agentStore.setSecrets!(id, secrets),
     },
     actions: actionStore,
+    ...(source.runnerPerProject && {
+      runnerStoresFor: async (id: string) => (id === source.runnerPerProject!.currentProjectId
+        ? { secrets: deps.secrets, actions: actionStore }
+        : runnerStoresFor(dataRoot, id)),
+    }),
   };
+  return deps;
+}
+
+/**
+ * Why a runner cannot import a project, or null if it can. A runner the
+ * manager started for one project sees only that project's folder, so an
+ * import there would land where no other runner looks.
+ */
+export function importRefusal(runnerManaged: boolean, locked: boolean): string | null {
+  return runnerManaged && locked
+    ? 'This runner holds only its own project. Import on the main runner, the one on port 3001.'
+    : null;
 }
 
 export interface ProjectTransferRouterDeps {
@@ -52,6 +76,8 @@ export interface ProjectTransferRouterDeps {
   saveCurrentState(): Promise<void>;
   /** Re-read the library so imported agents appear without a restart. */
   reloadAgents(): Promise<void>;
+  /** Why this runner cannot import, or null if it can. */
+  importRefusal(): string | null;
   /** True if the request comes from an admin. */
   isAdmin(req: IncomingMessage): boolean;
   json(res: ServerResponse, status: number, body: unknown): void;
@@ -71,6 +97,11 @@ export class ProjectTransferRouter {
     const { json } = this.deps;
     if (!this.deps.isAdmin(req)) {
       json(res, 403, { error: 'Only an admin can export or import a project' });
+      return true;
+    }
+    const refusal = isImport ? this.deps.importRefusal() : null;
+    if (refusal) {
+      json(res, 409, { error: refusal });
       return true;
     }
     const transfer = this.deps.getTransfer();

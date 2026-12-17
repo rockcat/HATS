@@ -18,6 +18,8 @@ import { ArchiveError, isSafeRelativePath, unpackArchive } from './project-archi
 import {
   exportProject, importProject, TransferConflict, TransferNotFound, type TransferDeps,
 } from './project-transfer.js';
+import { runnerProjectsDir, runnerStoresFor } from './runner-stores.js';
+import { importRefusal } from '../api/project-transfer-router.js';
 
 const POPPY = 'c74e1785-45f6-4660-9711-223f130db6ce';
 const ACTION = '56aab551-0000-0000-0000-000000000000';
@@ -324,4 +326,51 @@ describe('isSafeRelativePath', () => {
   it.each(['a.json', 'tkt-011/notes.md'])('accepts %s', (p) => expect(isSafeRelativePath(p)).toBe(true));
   it.each(['', '/etc/passwd', '../x', 'a/../../x', 'a\\b', 'C:/x', 'a//b', './a'])(
     'refuses %s', (p) => expect(isSafeRelativePath(p)).toBe(false));
+});
+
+describe('with a runner per project', () => {
+  /** Each project's credentials and actions in its own runner's folder, as a runner manager keeps them. */
+  const perProject = (m: Machine) => { m.deps.runnerStoresFor = (id) => runnerStoresFor(m.root, id); };
+
+  it('an import puts credentials and actions where the project\'s own runner reads them', async () => {
+    const from = await machine();
+    await seed(from);
+    const { bytes } = await exportProject(from.deps, 'paige', { includeCredentials: true });
+    const to = await machine();
+    perProject(to);
+    await importProject(to.deps, bytes, { as: 'paige2' });
+
+    expect(to.secrets.size).toBe(0);
+    expect(to.actions.size).toBe(0);
+    const dir = runnerProjectsDir(to.root, 'paige2');
+    const secrets = JSON.parse(await readFile(path.join(dir, 'agent-credentials.json'), 'utf8')) as Record<string, AgentSecrets>;
+    expect(JSON.stringify(secrets[POPPY])).toContain(PASSWORD);
+    const actions = JSON.parse(await readFile(path.join(dir, 'scheduled-actions.json'), 'utf8')) as ScheduledActionDef[];
+    expect(actions.map((a) => a.id)).toEqual([ACTION]);
+  });
+
+  it('an export reads them from there too', async () => {
+    const m = await machine();
+    await seed(m);
+    const stores = await runnerStoresFor(m.root, 'paige');
+    await stores.secrets.set(POPPY, m.secrets.get(POPPY)!);
+    await stores.actions.addIfMissing(m.actions.get(ACTION)!);
+    m.secrets.clear();
+    m.actions.clear();
+    perProject(m);
+
+    const { bytes } = await exportProject(m.deps, 'paige', { includeCredentials: true });
+    const archive = await unpackArchive(bytes);
+    expect(JSON.stringify(archive.secrets)).toContain(PASSWORD);
+    expect(archive.scheduledActions.map((a) => a.id)).toEqual([ACTION]);
+  });
+});
+
+describe('which runner can import', () => {
+  it('is any but one the manager started for a single project', () => {
+    expect(importRefusal(false, false)).toBeNull();
+    expect(importRefusal(false, true)).toBeNull();
+    expect(importRefusal(true, false)).toBeNull();
+    expect(importRefusal(true, true)).toMatch(/main runner/);
+  });
 });

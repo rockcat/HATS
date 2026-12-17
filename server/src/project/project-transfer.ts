@@ -40,6 +40,12 @@ export interface TransferDeps {
     get(id: string): ScheduledActionDef | undefined;
     addIfMissing(def: ScheduledActionDef): Promise<boolean>;
   };
+  /**
+   * Where a project's credentials and scheduled actions are, when it runs on
+   * a runner of its own: export reads them there and import writes them
+   * there. Absent: `secrets` and `actions`, this runner's own.
+   */
+  runnerStoresFor?(projectId: string): Promise<Pick<TransferDeps, 'secrets' | 'actions'>>;
 }
 
 export class TransferConflict extends Error {}
@@ -106,13 +112,14 @@ export async function exportProject(
     else warnings.push(`Template ${templateId} is not in the library; its agent travels in the definition only.`);
   }
 
+  const stores = await storesFor(deps, projectId);
   const secrets: Record<string, AgentSecrets> = {};
   const secretIds = [
     ...definition.team.flatMap((a) => [a.instanceId, a.templateId ?? a.instanceId]),
     ...running.map((a) => a.id),
   ];
   for (const id of unique(secretIds)) {
-    const { personalMcpCredentials, teamContext } = deps.secrets.get(id);
+    const { personalMcpCredentials, teamContext } = stores.secrets.get(id);
     // Credentials an older save kept in the snapshot count too; this machine's file wins.
     const credentials = personalMcpCredentials ?? savedCredentials[id];
     const kept: AgentSecrets = {
@@ -125,7 +132,7 @@ export async function exportProject(
   const scheduledActions: ScheduledActionDef[] = [];
   const actionOwners = [...definition.team, ...templates, ...running];
   for (const id of unique(actionOwners.flatMap((a) => a.scheduledActionIds ?? []))) {
-    const action = deps.actions.get(id);
+    const action = stores.actions.get(id);
     if (action) scheduledActions.push(action);
     else warnings.push(`Scheduled action ${id} is referenced by an agent but no longer exists.`);
   }
@@ -244,15 +251,21 @@ export async function importProject(
     throw err;
   }
 
+  const stores = await storesFor(deps, projectId);
   return {
     projectId,
     templates: await importTemplates(deps, archive.templates),
-    secrets: await importSecrets(deps, archive.secrets),
-    scheduledActions: await importActions(deps, archive.scheduledActions),
+    secrets: await importSecrets(stores, archive.secrets),
+    scheduledActions: await importActions(stores, archive.scheduledActions),
     assets: await importAssets(deps, archive.assets),
     missingVoices: archive.manifest.voices.filter((v) => !existsSync(voiceFile(deps.dataRoot, v))),
     warnings: [...archive.manifest.warnings],
   };
+}
+
+/** The credentials and actions a project's agents use, wherever its runner keeps them. */
+async function storesFor(deps: TransferDeps, projectId: string): Promise<TransferDeps> {
+  return deps.runnerStoresFor ? { ...deps, ...(await deps.runnerStoresFor(projectId)) } : deps;
 }
 
 async function writeProjectFolder(dir: string, files: ProjectArchive['projectFiles']): Promise<void> {

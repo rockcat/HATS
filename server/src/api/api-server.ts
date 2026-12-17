@@ -41,14 +41,14 @@ import {
   localAuthenticator, rememberSession, remoteAuthenticator, sessionOf, type Authenticator,
 } from '../../../packages/auth/src/authenticator.js';
 import { forwardRequest, forwardToAuthService, isSharedAuthRoute } from '../../../packages/auth/src/auth-proxy.js';
-import { ProjectTransferRouter, transferDepsFrom } from './project-transfer-router.js';
+import { importRefusal, ProjectTransferRouter, transferDepsFrom } from './project-transfer-router.js';
 import { EmbodimentRouter } from '../embodiment/embodiment-router.js';
 import { DeviceToolBridge } from '../device/device-tool-bridge.js';
 import { canonicalModel, configFromEnv } from '../people/embedder.js';
 import { keepDeviceImage } from '../device/image-store.js';
 import { repeatFromRequest, type Repeat } from './agenda-store.js';
 import { cronError } from '../../../packages/core/src/schedule/cron.js';
-import { switchRefusal } from '../project/project-lock.js';
+import { projectLocked, switchRefusal } from '../project/project-lock.js';
 import { handleVisitRoutes } from './visit-router.js';
 import { handleDocsRoutes } from './docs-router.js';
 import type { VisitCoordinator } from '../visits/visit-coordinator.js';
@@ -260,7 +260,9 @@ export class APIServer {
         projectsRoot:     self.projectsRoot,
         agentStore:       self.agentStore,
         actionStore:      self.actionStore,
+        ...(self.runnerManagerUrl !== null && { runnerPerProject: { currentProjectId: self.projectId } }),
       }),
+      importRefusal:    () => importRefusal(self.runnerManagerUrl !== null, projectLocked()),
       getProjectId:     () => self.projectId,
       saveCurrentState: () => self.saveCurrentState(),
       reloadAgents:     async () => { await self.agentStore?.load(); },

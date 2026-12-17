@@ -566,7 +566,11 @@ paths:
       operationId: importProject
       parameters: [{ name: as, in: query, description: A new id for it, schema: { type: string } }]
       requestBody: { required: true, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
-      responses: { '201': { $ref: '#/components/responses/Json' } }
+      responses:
+        '201': { $ref: '#/components/responses/Json' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: The project is here already, or this runner holds only its own project, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
   # ── Agents ───────────────────────────────────────────────────────────────────
   /api/team:
