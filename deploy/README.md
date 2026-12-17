@@ -44,6 +44,10 @@ To add other API keys later, edit `.env`, then run `docker compose up -d` in tha
 
 ## Moving a project in
 
+The simplest way is in the dashboard. Open the project menu (the project name at the top of the side menu): **Export this project** on the old machine downloads it as one zip, with the agents' passwords if you tick **Include passwords**. **Import a project…** on the new one, at http://localhost:3001, adds it. Only admins see these.
+
+Or from a terminal:
+
 1. **Export it on the old machine,** from the HATS folder:
    ```
    node --env-file=.env scripts/project-transfer.mjs export paige --credentials

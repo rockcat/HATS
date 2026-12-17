@@ -1,6 +1,7 @@
 // ── Project switcher & goal bar ───────────────────────────────────────────────
 
 import { hasRunnerManager, loadRunnerList, openRunnerFor, takeRequestedProject } from './runner-switcher.js';
+import { initProjectTransfer } from './project-transfer.js';
 
 // Injected at init time to avoid circular deps with sse.js.
 let _applyState            = () => {};
@@ -116,6 +117,12 @@ export function initProjectBadge() {
       currentProjectId = id;
       updateProjectBadge(id, dir);
       runnerMode = await hasRunnerManager();
+      // A runner kept to its project sees no other project's folder, so it cannot place an import.
+      initProjectTransfer({
+        projectId: id,
+        canImport: !locked,
+        onImported: () => (runnerMode ? loadRunnerList(currentProjectId) : loadProjectList()),
+      });
       if (runnerMode) {
         enterRunnerMode();
         if (requested) await openRunnerFor(requested, id);

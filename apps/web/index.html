@@ -86,6 +86,15 @@
       <button id="project-switcher-load" class="project-switcher-load-btn">Load</button>
     </div>
     <div id="project-switcher-list" class="project-switcher-list"></div>
+    <!-- Admins only: shown by modules/project-transfer.js -->
+    <div id="project-transfer" class="project-transfer" hidden>
+      <button id="project-export-btn" class="project-switcher-load-btn" title="Download this project as one zip, to import on another HATS">Export this project</button>
+      <label class="project-transfer-creds" title="Agents' mail and calendar logins. The file is then as sensitive as a password list.">
+        <input type="checkbox" id="project-export-creds"> Include passwords
+      </label>
+      <button id="project-import-btn" class="project-switcher-load-btn" title="Add a project from an exported zip">Import a project…</button>
+      <input type="file" id="project-import-file" accept=".zip,application/zip" hidden>
+    </div>
   </div>
 
   <!-- Section menu: icons and names, folding down to icons only -->

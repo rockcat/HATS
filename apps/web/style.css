@@ -247,6 +247,24 @@ header h1 {
   opacity: 0.7;
 }
 
+/* Export and import, at the foot of the switcher: see modules/project-transfer.js. */
+.project-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+}
+.project-transfer[hidden], .project-transfer [hidden] { display: none; }
+.project-transfer .project-switcher-load-btn:disabled { opacity: 0.5; cursor: default; }
+.project-transfer-creds {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 /* Runner mode: one runner per project, see modules/runner-switcher.js. */
 .project-switcher-new[hidden] { display: none; }
 .runner-row {
