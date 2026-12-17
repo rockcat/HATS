@@ -68,6 +68,20 @@ WORKDIR /src/go
 RUN --mount=type=cache,target=/root/go/pkg/mod CGO_ENABLED=0 go build -trimpath -o /kwp-mcp .
 
 
+# ─── The CRM ────────────────────────────────────────────────────────────────
+#
+# Its own repository, at a fixed commit: change CRM_COMMIT to update it. The
+# runner starts one per project over stdio, with the project's own crm.db.
+FROM node:24-slim AS agent-crm
+ARG CRM_COMMIT=f5cecc224d2bd0dd9b9204cb6787acb16f90f0a8
+WORKDIR /opt/agent-crm
+ADD https://github.com/rockcat/agent-crm.git#${CRM_COMMIT} ./
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --no-audit --no-fund
+# Node runs the .ts files as they are, so stdio.ts must import mcp.ts, not
+# the mcp.js only a compiler would make. Harmless once fixed upstream.
+RUN sed -i 's#"./mcp.js"#"./mcp.ts"#' src/stdio.ts && grep -q '"./mcp.ts"' src/stdio.ts
+
+
 # ─── Stage 3: runner ─────────────────────────────────────────────────────────
 FROM node:24-slim AS runner
 WORKDIR /app
@@ -95,6 +109,9 @@ COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /uvx /usr/local/bin/
 
 # The Google Keyword Planner server, built above. The catalogue runs it as kwp-mcp.
 COPY --from=keyword-planner /kwp-mcp /usr/local/bin/kwp-mcp
+
+# The CRM, built above. The catalogue runs /opt/agent-crm/src/stdio.ts.
+COPY --from=agent-crm /opt/agent-crm /opt/agent-crm
 
 # Fonts, for MCP servers that draw text into images — the Chart.js server's
 # titles, labels and axes are empty boxes without them. And the system's

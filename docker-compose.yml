@@ -49,12 +49,10 @@ services:
       RUNNER_MANAGER_URL: ${DOCKER_RUNNER_MANAGER_URL-http://host.docker.internal:3080}
       # The Google Analytics MCP server, from the services stack.
       ANALYTICS_MCP_URL: ${DOCKER_ANALYTICS_MCP_URL:-http://host.docker.internal:3075/mcp}
-      # The CRM, also from the services stack.
-      CRM_MCP_URL: ${DOCKER_CRM_MCP_URL:-http://host.docker.internal:3873/mcp}
       # Settings saved in the dashboard are kept in the data directory and
       # reloaded at startup — but never for these, which must stay as set
       # above. A localhost saved from the Settings panel would undo them.
-      HATS_ENV_LOCKED: RUNTIME_DIR,OLLAMA_BASE_URL,SPEECH_SERVICE_URL,AGENT_LIBRARY_URL,PROJECT_SERVER_URL,AUTH_SERVICE_URL,RUNNER_MANAGER_URL,ANALYTICS_MCP_URL,CRM_MCP_URL
+      HATS_ENV_LOCKED: RUNTIME_DIR,OLLAMA_BASE_URL,SPEECH_SERVICE_URL,AGENT_LIBRARY_URL,PROJECT_SERVER_URL,AUTH_SERVICE_URL,RUNNER_MANAGER_URL,ANALYTICS_MCP_URL
     extra_hosts:
       # Docker Desktop provides host.docker.internal; plain Linux Docker needs this.
       - "host.docker.internal:host-gateway"

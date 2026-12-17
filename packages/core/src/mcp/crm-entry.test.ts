@@ -2,18 +2,25 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { BUILTIN_CATALOGUE } from './catalogue-store.js';
-import { interpolate } from './config.js';
+import { interpolateArgs } from './config.js';
+import { resolveConfig } from './mcp-catalogue.js';
+import { CRM_SERVER_DEFAULT } from './crm-entry.js';
 
 const read = (file: string): string =>
   readFileSync(fileURLToPath(new URL(`../../../../${file}`, import.meta.url)), 'utf-8');
 
-const entry = BUILTIN_CATALOGUE.find(e => e.id === 'crm');
+const entry = BUILTIN_CATALOGUE.find(e => e.id === 'crm')!;
 
 describe('the CRM in the catalogue', () => {
-  it('is found at CRM_MCP_URL, or on this machine by default', () => {
-    const url = entry?.config.transport === 'http' ? entry.config.url : '';
-    expect(interpolate(url, {})).toBe('http://localhost:3873/mcp');
-    expect(interpolate(url, { CRM_MCP_URL: 'http://crm:3873/mcp' })).toBe('http://crm:3873/mcp');
+  it('keeps each project\'s data in that project\'s folder', () => {
+    const resolved = resolveConfig(entry.config, '/data/projects/paige');
+    expect(resolved.transport === 'stdio' && resolved.env?.CRM_DB_PATH).toBe('/data/projects/paige/crm.db');
+  });
+
+  it('runs the copy in the runner image, or the one CRM_SERVER names', () => {
+    const args = entry.config.transport === 'stdio' ? entry.config.args ?? [] : [];
+    expect(interpolateArgs(args, {})).toEqual([CRM_SERVER_DEFAULT]);
+    expect(interpolateArgs(args, { CRM_SERVER: 'C:/crm/src/stdio.ts' })).toEqual(['C:/crm/src/stdio.ts']);
   });
 
   it('matches the shipped catalogue', () => {
@@ -21,7 +28,8 @@ describe('the CRM in the catalogue', () => {
     expect(shipped.find(e => e.id === 'crm')).toEqual(entry);
   });
 
-  it('is built from a fixed commit, so a build never changes by itself', () => {
-    expect(read('docker-compose.services.yml')).toMatch(/rockcat\/agent-crm\.git#[0-9a-f]{40}\s/);
+  it('is built into the runner image from a fixed commit, so a build never changes by itself', () => {
+    expect(read('Dockerfile')).toMatch(/ARG CRM_COMMIT=[0-9a-f]{40}\s/);
+    expect(read('Dockerfile')).toContain(CRM_SERVER_DEFAULT.replace('/src/stdio.ts', ''));
   });
 });

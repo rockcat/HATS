@@ -872,10 +872,16 @@
       "human"
     ],
     "config": {
-      "transport": "http",
-      "url": "${CRM_MCP_URL:-http://localhost:3873/mcp}"
+      "transport": "stdio",
+      "command": "node",
+      "args": [
+        "${CRM_SERVER:-/opt/agent-crm/src/stdio.ts}"
+      ],
+      "env": {
+        "CRM_DB_PATH": "{PROJECT_DIR}/crm.db"
+      }
     },
-    "notes": "Every project shares one set of contacts and deals, and agents can change them. It runs as the crm service (npm run docker:up starts it on port 3873) and keeps its data in the crm folder of the data directory. It has no sign-in, so its port is open to this machine only. CRM_MCP_URL points elsewhere if it runs on another machine.",
+    "notes": "Each project keeps its own contacts and deals, in crm.db in the project folder, and agents can change them. It comes with the runner's Docker image. Running the runner from source, clone the agent-crm repository, run npm ci in it, and set CRM_SERVER to the full path of its src/stdio.ts.",
     "url": "https://github.com/rockcat/agent-crm"
   },
   {

@@ -68,30 +68,6 @@ services:
       - analytics-uv:/uv
     restart: unless-stopped
 
-  # The team CRM, one copy for every runner. It has its own repository, so it
-  # is built from there at a fixed commit: to update it, change the commit.
-  # Fetched with ADD, not as the build context: Compose on Windows takes a Git
-  # address there for a folder.
-  # It has no sign-in, so its port is open to this machine only. On Linux
-  # without Docker Desktop the compose runner cannot reach that; set CRM_BIND
-  # to the Docker bridge's address, usually 172.17.0.1.
-  crm:
-    build:
-      context: .
-      dockerfile_inline: |
-        FROM node:24-slim
-        WORKDIR /app
-        ADD https://github.com/rockcat/agent-crm.git#0d9eceed770084124b17e19c47e3087227801086 ./
-        RUN npm ci --omit=dev
-        ENV CRM_DB_PATH=/data/crm.db
-        EXPOSE 3873
-        CMD ["node", "src/server.ts"]
-    image: hats-crm:latest
-    ports: ["${CRM_BIND:-127.0.0.1}:3873:3873"]
-    volumes:
-      - ${HATS_DATA:-../hats-data}/crm:/data
-    restart: unless-stopped
-
   project-server:
     <<: *service
     ports: ["3020:3020"]
@@ -146,7 +122,6 @@ services:
       RUNNER_MANAGER_URL: http://runner-manager:3080
       # Runners it starts are on this network, so they use the service name.
       ANALYTICS_MCP_URL: http://analytics-mcp:3075/mcp
-      CRM_MCP_URL: http://crm:3873/mcp
       RUNNER_IMAGE: ${RUNNER_IMAGE:-hats:latest}
       HATS_ENV_FILE: /hats/.env
 

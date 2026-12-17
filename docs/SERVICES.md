@@ -138,21 +138,6 @@ starts, `http://host.docker.internal:3075/mcp` for the compose runner, and
 `http://localhost:3075/mcp` by default. Without Docker, run
 `uvx analytics-mcp --transport http --stateless-http --port 3075`.
 
-### CRM — `crm`, port 3873
-
-Contacts, companies, deals and follow-ups, offered to agents as MCP tools. It
-has its own repository, [agent-crm](https://github.com/rockcat/agent-crm), and
-`docker-compose.services.yml` builds it from a fixed commit; change the commit
-there to update it. Its own page is at `http://localhost:3873`. One copy serves every runner, so all projects share the same
-records. They are kept in `crm/` in the data directory.
-
-It has no sign-in, so its port is published to this machine only. On Linux
-without Docker Desktop, set `CRM_BIND` to the Docker bridge's address (usually
-`172.17.0.1`) so the compose runner can reach it. Runners find it at
-`CRM_MCP_URL`: `http://crm:3873/mcp` for runners the manager starts,
-`http://host.docker.internal:3873/mcp` for the compose runner, and
-`http://localhost:3873/mcp` by default.
-
 ### Embodiment API Test — `apps/embodiment-test`, port 3040
 
 A deliberately minimal client that drives a team through the Embodiment API and

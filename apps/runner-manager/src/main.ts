@@ -42,7 +42,6 @@ const config = {
 const OVERRIDE_KEYS = [
   'AGENT_LIBRARY_URL', 'PROJECT_SERVER_URL', 'SPEECH_SERVICE_URL', 'AUTH_SERVICE_URL',
   'RUNNER_MANAGER_URL', 'OLLAMA_BASE_URL', 'LM_STUDIO_BASE_URL', 'ANALYTICS_MCP_URL',
-  'CRM_MCP_URL',
 ];
 
 async function listProjects(): Promise<Array<{ id: string; name: string }>> {

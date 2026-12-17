@@ -63,9 +63,10 @@ export class MCPClient {
     this._def = { name: this.serverName, config, toolArgMappings };
     let transport;
     if (config.transport === 'stdio') {
-      const missing = missingScript(config.args ?? []);
-      if (missing) throw new Error(`${missing} is not installed in this environment — skipped`);
+      // Checked once filled in: a path may come from a setting, such as CRM_SERVER.
       const args = interpolateArgs(config.args ?? [], { ...process.env, ...config.env });
+      const missing = missingScript(args);
+      if (missing) throw new Error(`${missing} is not installed in this environment — skipped`);
       transport = new StdioClientTransport({
         command: config.command, args, env: config.env,
         ...(config.cwd && { cwd: config.cwd }),
