@@ -5,6 +5,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { existsSync } from 'fs';
+import { DatabaseSync } from 'node:sqlite';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import * as path from 'path';
@@ -105,14 +106,22 @@ async function seed(m: Machine): Promise<void> {
   const db = openProjectDb(path.join(dir, 'project.db'));
   db.exec('CREATE TABLE IF NOT EXISTS events (body TEXT)');
   db.prepare('INSERT INTO events VALUES (?)').run('invitations sent');
+  // The CRM's database, open in another process as it is while the runner
+  // uses it: its rows are in the WAL too.
+  const crm = new DatabaseSync(path.join(dir, 'crm.db'));
+  crm.exec('PRAGMA journal_mode = WAL; CREATE TABLE contacts (name TEXT)');
+  crm.prepare('INSERT INTO contacts VALUES (?)').run('Ann');
+  openCrms.push(crm);
 
   await mkdir(path.join(m.root, 'avatars', 'backgrounds'), { recursive: true });
   await writeFile(path.join(m.root, 'avatars', 'max.glb'), 'glb bytes');
   // office.png is deliberately absent.
 }
 
+const openCrms: DatabaseSync[] = [];
 beforeEach(() => { dirs = []; });
 afterEach(async () => {
+  for (const crm of openCrms.splice(0)) crm.close();
   closeAllProjectDbs();
   for (const d of dirs) await rm(d, { recursive: true, force: true });
 });
@@ -140,6 +149,18 @@ describe('a project moved to another machine', () => {
     expect(existsSync(path.join(dir, 'project.db-wal'))).toBe(false);
     const db = openProjectDb(path.join(dir, 'project.db'));
     expect(db.prepare('SELECT body FROM events').all()).toEqual([{ body: 'invitations sent' }]);
+  });
+
+  it('brings every other database whole too, such as the CRM\'s', async () => {
+    const { to } = await moved({ includeCredentials: false });
+    const dir = path.join(to.deps.projectsRoot, 'paige');
+    expect(existsSync(path.join(dir, 'crm.db-wal'))).toBe(false);
+    const crm = new DatabaseSync(path.join(dir, 'crm.db'));
+    try {
+      expect(crm.prepare('SELECT name FROM contacts').all()).toEqual([{ name: 'Ann' }]);
+    } finally {
+      crm.close();
+    }
   });
 
   it('registers the project with its team', async () => {
@@ -281,7 +302,7 @@ describe('the archive', () => {
     const { bytes } = await moved({ includeCredentials: false });
     const archive = await unpackArchive(bytes);
     expect(archive.manifest.agents).toEqual([{ id: POPPY, name: 'Poppy' }]);
-    expect([...archive.projectFiles.keys()].sort()).toEqual(['project.db', 'team-state.json', 'tkt-011/notes.md']);
+    expect([...archive.projectFiles.keys()].sort()).toEqual(['crm.db', 'project.db', 'team-state.json', 'tkt-011/notes.md']);
   });
 
   it('is refused if it is not an export', async () => {

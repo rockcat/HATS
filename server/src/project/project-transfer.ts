@@ -7,6 +7,7 @@
 // adding to what the new machine already has and never overwriting it.
 
 import { existsSync } from 'fs';
+import { DatabaseSync } from 'node:sqlite';
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import * as path from 'path';
@@ -44,8 +45,24 @@ export interface TransferDeps {
 export class TransferConflict extends Error {}
 export class TransferNotFound extends Error {}
 
-/** SQLite's own files. The database travels as one snapshot instead. */
-const DB_FILES = new Set(['project.db', 'project.db-wal', 'project.db-shm', 'project.db-journal']);
+/**
+ * SQLite's side files. Each database in the folder (project.db, and others
+ * such as the CRM's crm.db) travels as one snapshot instead, so what is still
+ * in a WAL comes with it.
+ */
+const SQLITE_SIDE_FILE = /\.db-(wal|shm|journal)$/;
+
+/** A consistent copy of a SQLite database, open or not. */
+function snapshotSqlite(full: string, rel: string, dest: string): void {
+  // project.db's connection is shared with the running project.
+  if (rel === 'project.db') { snapshotProjectDb(full, dest); return; }
+  const db = new DatabaseSync(full);
+  try {
+    db.exec(`VACUUM INTO '${dest.replace(/'/g, "''")}'`);
+  } finally {
+    db.close();
+  }
+}
 
 export type Identity = { avatar?: string; background?: string; voice?: string };
 
@@ -165,22 +182,25 @@ async function readProjectFolder(dir: string): Promise<Map<string, Uint8Array>> 
 
   for (const entry of await readdir(dir, { recursive: true })) {
     const rel = entry.split(path.sep).join('/');
-    if (DB_FILES.has(rel)) continue;
+    if (SQLITE_SIDE_FILE.test(rel)) continue;
     const full = path.join(dir, entry);
-    if ((await stat(full)).isFile()) files.set(rel, await readFile(full));
-  }
-
-  const db = path.join(dir, 'project.db');
-  if (existsSync(db)) {
-    const snapshot = path.join(tmpdir(), `hats-export-${randomUUID()}.db`);
-    try {
-      snapshotProjectDb(db, snapshot);
-      files.set('project.db', await readFile(snapshot));
-    } finally {
-      await rm(snapshot, { force: true });
-    }
+    if (!(await stat(full)).isFile()) continue;
+    files.set(rel, rel.endsWith('.db') ? await snapshotOrCopy(full, rel) : await readFile(full));
   }
   return files;
+}
+
+/** A database's snapshot, or the file as it is if it is not SQLite after all. */
+async function snapshotOrCopy(full: string, rel: string): Promise<Uint8Array> {
+  const snapshot = path.join(tmpdir(), `hats-export-${randomUUID()}.db`);
+  try {
+    snapshotSqlite(full, rel, snapshot);
+    return await readFile(snapshot);
+  } catch {
+    return readFile(full);
+  } finally {
+    await rm(snapshot, { force: true });
+  }
 }
 
 // ── Import ──────────────────────────────────────────────────────────────────
