@@ -4,7 +4,8 @@
 //                                      token, HATS_RUNNER_TOKEN, rather than
 //                                      a person's sign-in)
 //   POST   /api/v1/runners/goodbye     a runner stopping: { project }  (likewise)
-//   GET    /api/v1/runners             every project, with its runner
+//   GET    /api/v1/runners             every project, with its runner, and the
+//                                      launcher's port
 //   POST   /api/v1/runners             launch one, or start a stopped one again:
 //                                      { project }                  admin only
 //   POST   /api/v1/runners/:project/stop
@@ -19,8 +20,8 @@
 // The dashboard reaches these through its runner's /api/runners, which
 // passes the caller's sign-in along.
 
-import { badRequest, del, fail, get, json, noContent, post, readJsonBody, type Route } from '@hats/service-kit/index';
-import type { Authenticator } from '@hats/auth/authenticator';
+import { badRequest, del, fail, get, json, noContent, post, readJsonBody, type Route } from '../../../packages/service-kit/src/index.js';
+import type { Authenticator } from '../../../packages/auth/src/authenticator.js';
 import type { IncomingMessage, ServerResponse } from 'http';
 import { LaunchError, type RunnerManager } from './manager.js';
 import type { Registry } from './registry.js';
@@ -39,6 +40,8 @@ export interface RouteDeps {
   canLaunch: () => boolean;
   /** Whether a request comes from a runner: it carries the installation's runner token. */
   isRunner?: (req: IncomingMessage) => boolean;
+  /** The port people open the launcher on, so a runner's dashboard can link back to it. */
+  launcherPort?: number;
 }
 
 export function runnerRoutes(d: RouteDeps): Route[] {
@@ -115,6 +118,7 @@ export function runnerRoutes(d: RouteDeps): Route[] {
       json(res, 200, {
         projects: await d.manager.overview(),
         canLaunch: session.role === 'admin' && d.canLaunch(),
+        ...(d.launcherPort && { launcherPort: d.launcherPort }),
       });
     }),
 

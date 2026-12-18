@@ -5,8 +5,8 @@
 // that keeps the answer short, and keeps a prompt injection from steering
 // an agent towards a team it has no business with. See docs/team-visits.md.
 
-import { mayVisit } from '@hats/contracts/visits';
-import type { TeamCard } from '@hats/contracts/types';
+import { mayVisit } from '../../../packages/contracts/src/visits.js';
+import type { TeamCard } from '../../../packages/contracts/src/types.js';
 
 /** A card as an agent sees it: who may visit whom is the manager's business, not the agent's. */
 export type PublicCard = Omit<TeamCard, 'visits'>;

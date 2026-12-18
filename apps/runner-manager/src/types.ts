@@ -1,4 +1,4 @@
-import type { TeamCard } from '@hats/contracts/types';
+import type { TeamCard } from '../../../packages/contracts/src/types.js';
 
 /** A team runner, as the dashboard's project list shows it. */
 export interface RunnerInfo {

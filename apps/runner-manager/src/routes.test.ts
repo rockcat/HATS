@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import type { IncomingMessage } from 'http';
 import type { AddressInfo } from 'net';
-import { startService, type RunningService } from '@hats/service-kit/index';
-import type { Authenticator } from '@hats/auth/authenticator';
+import { startService, type RunningService } from '../../../packages/service-kit/src/index.js';
+import type { Authenticator } from '../../../packages/auth/src/authenticator.js';
 import { Registry } from './registry.js';
 import { RunnerManager, LaunchError } from './manager.js';
 import { runnerRoutes } from './routes.js';

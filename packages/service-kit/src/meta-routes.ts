@@ -11,8 +11,8 @@ import { readOpenApiJson, readOpenApiYaml, type OpenApiName } from '../../contra
 export interface MetaRouteOptions {
   /** Path prefix the routes are mounted under, e.g. `/api/v1`. */
   base: string;
-  /** Which bundled OpenAPI document describes this service. */
-  openApi: OpenApiName;
+  /** Which bundled OpenAPI document describes this service. None: no document routes. */
+  openApi?: OpenApiName;
   /** Extra fields merged into the health payload on every call. */
   health: () => Record<string, unknown>;
 }
@@ -20,6 +20,13 @@ export interface MetaRouteOptions {
 export function metaRoutes(options: MetaRouteOptions): Route[] {
   const { base, openApi, health } = options;
   const schemaNames = new Set(listSchemas());
+
+  const documents = openApi ? [
+    get(`${base}/openapi.yaml`, ({ res }) =>
+      text(res, 200, readOpenApiYaml(openApi), 'application/yaml; charset=utf-8')),
+
+    get(`${base}/openapi.json`, ({ res }) => json(res, 200, readOpenApiJson(openApi))),
+  ] : [];
 
   return [
     get(`${base}/health`, ({ res }) => json(res, 200, { ok: true, ...health() })),
@@ -33,9 +40,6 @@ export function metaRoutes(options: MetaRouteOptions): Route[] {
       text(res, 200, body, 'application/schema+json; charset=utf-8');
     }),
 
-    get(`${base}/openapi.yaml`, ({ res }) =>
-      text(res, 200, readOpenApiYaml(openApi), 'application/yaml; charset=utf-8')),
-
-    get(`${base}/openapi.json`, ({ res }) => json(res, 200, readOpenApiJson(openApi))),
+    ...documents,
   ];
 }

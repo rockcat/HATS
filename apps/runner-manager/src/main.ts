@@ -1,9 +1,11 @@
 /**
- * HATS runner manager.
+ * HATS runner manager, and the launcher.
  *
  * Knows every team runner, so the dashboard's project switcher can open the
  * runner for another project, and starts a runner for a project that has
- * none. Several runners share one set of services: this one, the auth
+ * none. Its page, the launcher, is where an installation starts: every
+ * project, with buttons to start, stop and open its runner, make a new one
+ * or bring one in. Several runners share one set of services: this one, the auth
  * service, the Agent Template Library, the Project Server and Speech.
  *
  * Launching needs the Docker socket mounted. Without it the manager still
@@ -13,13 +15,21 @@
  */
 
 import { existsSync } from 'fs';
-import { metaRoutes, runnerGate, runnerToken, startService } from '@hats/service-kit/index';
-import { runtimeDir } from '@hats/core/runtime-dir';
-import { remoteAuthenticator } from '@hats/auth/authenticator';
+import * as path from 'path';
+import { fileURLToPath } from 'url';
+import { metaRoutes, runnerGate, runnerToken, startService } from '../../../packages/service-kit/src/index.js';
+import { runtimeDir } from '../../../packages/core/src/runtime-dir.js';
+import { remoteAuthenticator } from '../../../packages/auth/src/authenticator.js';
 import { Docker } from './docker.js';
 import { Registry } from './registry.js';
 import { RunnerManager } from './manager.js';
 import { runnerRoutes } from './routes.js';
+import { launcherRoutes } from './launcher-routes.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(HERE, '..', 'public');
+/** The dashboard's, beside this app in the source and in the runner image. The launcher borrows a few of its modules. */
+const WEB_DIR = path.join(HERE, '..', '..', 'web');
 
 const env = process.env;
 const [portFrom, portTo] = (env['RUNNER_PORTS'] ?? '3101-3199').split('-').map(Number);
@@ -28,9 +38,12 @@ const config = {
   name: 'RunnerManager',
   version: '1.0.0',
   port: Number(env['RUNNER_MANAGER_PORT'] ?? 3080),
+  /** Where people open the launcher: compose publishes this service on 3001. */
+  publicPort: Number(env['HATS_LAUNCHER_PORT'] || env['RUNNER_MANAGER_PORT'] || 3080),
   socket: env['DOCKER_SOCKET'] ?? '/var/run/docker.sock',
   image: env['RUNNER_IMAGE'] ?? 'ghcr.io/rockcat/hats/runner:latest',
   projectServerUrl: env['PROJECT_SERVER_URL'] ?? 'http://localhost:3020',
+  agentLibraryUrl: env['AGENT_LIBRARY_URL'] || null,
   authServiceUrl: env['AUTH_SERVICE_URL'] || null,
 } as const;
 
@@ -88,9 +101,15 @@ async function main(): Promise<void> {
     console.warn(`[${config.name}] no AUTH_SERVICE_URL: nobody can be signed in, so runners are not listed or started`);
   }
 
+  const auth = config.authServiceUrl ? remoteAuthenticator(config.authServiceUrl) : null;
   await startService({
     name: config.name,
     port: config.port,
+    publicDir: PUBLIC_DIR,
+    mounts: [
+      { prefix: '/web/', dir: path.join(WEB_DIR, 'modules') },
+      { prefix: '/web-assets/', dir: path.join(WEB_DIR, 'assets') },
+    ],
     routes: [
       ...metaRoutes({
         base: '/api/v1',
@@ -99,15 +118,25 @@ async function main(): Promise<void> {
       ...runnerRoutes({
         manager,
         registry,
-        auth: config.authServiceUrl ? remoteAuthenticator(config.authServiceUrl) : null,
+        auth,
         canLaunch: () => existsSync(config.socket),
         isRunner: runnerGate(runnerToken()),
+        launcherPort: config.publicPort,
+      }),
+      ...launcherRoutes({
+        manager, auth,
+        authServiceUrl: config.authServiceUrl,
+        projectServerUrl: config.projectServerUrl,
+        agentLibraryUrl: config.agentLibraryUrl,
+        dataDir: runtimeDir(),
+        publicPort: config.publicPort,
       }),
     ],
     banner: [
       `runner image: ${config.image}`,
       `docker:       ${existsSync(config.socket) ? config.socket : 'not mounted — listing only'}`,
       `ports:        ${portFrom}-${portTo}`,
+      `launcher:     port ${config.publicPort} on this machine`,
     ],
   });
 

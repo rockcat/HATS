@@ -5,7 +5,7 @@
 // source checkout. Containers this manager started are also listed from
 // Docker, so one that is stopped, or still starting, shows up too.
 
-import type { TeamCard } from '@hats/contracts/types';
+import type { TeamCard } from '../../../packages/contracts/src/types.js';
 import type { Heartbeat, ManagedContainer, RunnerInfo } from './types.js';
 
 /** A runner that has not reported in for this long is shown as unreachable. */

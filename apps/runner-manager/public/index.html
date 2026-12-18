@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HATS</title>
+  <link rel="icon" href="/web-assets/hat.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1><img src="/web-assets/hat.svg" alt="" class="logo">HATS</h1>
+    <span id="who" class="who" hidden></span>
+    <button id="sign-out" class="link" hidden>Sign out</button>
+  </header>
+
+  <main>
+    <section id="sign-in" class="card sign-in" hidden>
+      <h2>Sign in</h2>
+      <form id="sign-in-form">
+        <label>Username <input name="username" autocomplete="username" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+        <p id="sign-in-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="projects" hidden>
+      <div class="heading">
+        <h2>Projects</h2>
+        <p class="hint">Each project runs on a runner of its own. Open one to work with its team.</p>
+      </div>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <ul id="project-list" class="project-list"></ul>
+
+      <div id="admin-tools" class="card tools" hidden>
+        <form id="new-project" class="new-project">
+          <label>New project <input name="name" placeholder="Name" required></label>
+          <button type="submit">Create</button>
+        </form>
+        <div class="import">
+          <button id="import-btn" type="button">Import a project…</button>
+          <input id="import-file" type="file" accept=".zip,application/zip" hidden>
+          <label class="check"><input id="export-credentials" type="checkbox"> Exports include passwords</label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/launcher.js"></script>
+</body>
+</html>

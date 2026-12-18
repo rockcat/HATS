@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TeamCard } from '@hats/contracts/types';
+import type { TeamCard } from '../../../packages/contracts/src/types.js';
 import { discoverTeams, score, words } from './discovery.js';
 
 const card = (team: string, extra: Partial<TeamCard> = {}): TeamCard => ({

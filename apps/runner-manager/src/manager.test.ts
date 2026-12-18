@@ -15,8 +15,8 @@ function fakeDocker(containers: ManagedContainer[] = []) {
     self: async () => ({ hostData: '/host/hats/data', network: 'hats_default' }),
     runners: async () => containers,
     create: async (name: string, spec: Record<string, unknown>) => { created.push({ name, spec }); return `id-${name}`; },
-    start: async () => {},
-    stop: async () => {},
+    start: async (_id: string) => {},
+    stop: async (_id: string) => {},
     remove: async (id: string) => {
       removed.push(id);
       const at = containers.findIndex((c) => c.id === id);

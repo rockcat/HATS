@@ -49,6 +49,9 @@ COPY server/tsconfig.json ./server/tsconfig.json
 COPY server/src/          ./server/src/
 COPY packages/            ./packages/
 COPY apps/web/            ./apps/web/
+# The runner manager and its launcher page run from this image too, so they
+# move projects with the runner's own code.
+COPY apps/runner-manager/ ./apps/runner-manager/
 COPY scripts/             ./scripts/
 
 # Compile TypeScript → server/dist/. The image runs the compiled code, and
@@ -99,6 +102,8 @@ COPY --from=builder /build/scripts      ./scripts
 COPY --from=builder /build/packages/contracts/schemas ./server/dist/packages/contracts/schemas
 COPY --from=builder /build/packages/contracts/openapi ./server/dist/packages/contracts/openapi
 COPY --from=builder /build/apps/web     ./server/dist/apps/web
+#   runner manager (the launcher page) → apps/runner-manager/public
+COPY --from=builder /build/apps/runner-manager/public ./server/dist/apps/runner-manager/public
 COPY package.json ./
 
 # uv, for the catalogue's Python MCP servers (uvx). Only the two binaries go
@@ -135,6 +140,8 @@ VOLUME ["/app/runtime_data"]
 # the *_URL settings in docker-compose.yml. The runner only talks to them, and
 # falls back to local files when the library or project server is not there.
 EXPOSE 3001
+# The same image runs the runner manager, whose launcher compose publishes on 3001:
+#   node server/dist/apps/runner-manager/src/main.js
 
 # Headless: no terminal is attached, so no chat CLI — it would read EOF and exit.
 #

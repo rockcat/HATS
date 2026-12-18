@@ -20,7 +20,8 @@
     "apps/agent-library/src/**/*",
     "apps/project-server/src/**/*",
     "apps/project-designer/src/**/*",
-    "apps/embodiment-test/src/**/*"
+    "apps/embodiment-test/src/**/*",
+    "apps/runner-manager/src/**/*"
   ],
   "exclude": [
     "node_modules",

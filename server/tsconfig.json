@@ -20,7 +20,10 @@
     "src/**/*",
     "../packages/contracts/src/**/*",
     "../packages/service-kit/src/**/*",
-    "../packages/clients/src/**/*"
+    "../packages/clients/src/**/*",
+    // The runner manager runs from the runner's image, so it can move
+    // projects with the runner's own code.
+    "../apps/runner-manager/src/**/*"
   ],
-  "exclude": ["node_modules", "dist", "**/*.test.ts"]
+  "exclude": ["node_modules", "dist", "../**/*.test.ts"]
 }
