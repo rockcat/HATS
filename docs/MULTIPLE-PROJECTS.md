@@ -12,13 +12,17 @@ once, exactly as they do for a single runner.
                                      └──> Speech Service         :3050
 ```
 
-## From the dashboard
+## From the launcher
 
-On an installation made with `install.sh`, the services include a runner
-manager and an auth service, and the runner is told where both are
-(`RUNNER_MANAGER_URL`, `AUTH_SERVICE_URL`). Then:
+On an installation made with `install.sh`, every project runs this way. The
+runner manager's page, the **launcher** at port 3001, lists every project
+with its runner, and starts, stops and opens them; new projects and imports
+are made there too. Each runner is told where the runner manager and the
+auth service are (`RUNNER_MANAGER_URL`, `AUTH_SERVICE_URL`). Then, in a
+runner's dashboard:
 
-- **The project badge lists every project with its runner.** Choosing a
+- **The project badge lists every project with its runner**, and ends with a
+  link back to the launcher. Choosing a
   running one opens that runner's dashboard.
 - **A project with no runner has a Launch button**, for admins. The runner
   manager starts a runner for it on the next free port in `RUNNER_PORTS`

@@ -62,16 +62,24 @@ Everything is kept in one folder: `C:\hats` on Windows, or `hats` in your home
 folder on a Mac or Linux. Your keys and password are in a file called `.env`
 there, and your team's work is in `data`.
 
-## 2. Sign in
+## 2. Sign in and make a project
 
 Open **<http://localhost:3001>** in your browser and sign in:
 
 - **Username:** `admin`
 - **Password:** the one the installer showed you
 
-Change it to one of your own under **Settings**, **Users**, **Change password**.
+This is the launcher. It lists your projects, and each project has a team of
+its own. Type a name under **New project** and click **Create**, then
+**Start** beside it. When it says **Running**, click **Open**: that's the
+project's dashboard, where you work with its team. You're already signed in
+there.
 
-This is your team's dashboard.
+Change your password to one of your own in the dashboard, under **Settings**,
+**Users**, **Change password**.
+
+To get back to the launcher from a dashboard, click the project name at the
+top of the menu on the left, then **All projects…**.
 
 ## 3. Build your team
 
@@ -127,34 +135,47 @@ To add an OpenAI, Gemini or other key:
    ```
 
    On Windows that's `cd C:\hats` first; on a Mac or Linux, `cd ~/hats`.
+4. In the launcher, **Stop** each running project and **Start** it again, so
+   it picks up the key.
 
 To use a model on your own computer, set `OLLAMA_MODEL` or `LM_STUDIO_MODEL`
 in `.env` to the name of the model, the same way.
 
 ## Everyday use
 
-HATS starts again by itself whenever Docker starts, so after a restart you
-only need Docker running. Then open <http://localhost:3001>.
+HATS starts again by itself whenever Docker starts, and so does every project
+that was running, so after a restart you only need Docker running. Then open
+<http://localhost:3001>.
+
+Start and stop projects in the launcher. A stopped project's agents do
+nothing until it is started again.
 
 From your HATS folder:
 
 | To | Run |
 | --- | --- |
-| Stop it | `docker compose stop` |
-| Start it again | `docker compose start` |
-| Update to the latest version | Run the installer again. Your keys, password and team are kept. |
-| Remove it | `docker compose down`, then delete the folder |
+| Stop HATS | Stop the projects in the launcher, then `docker compose stop` |
+| Start it again | `docker compose start`, then start projects in the launcher |
+| Update to the latest version | Run the installer again. Your keys, password and teams are kept, and running projects move to the new version. |
+| Remove it | Stop the projects in the launcher, then `docker compose down`, then delete the folder |
 
 ## If something goes wrong
 
 **The installer says Docker is not running.** Open Docker Desktop, wait until it
 says it is running, and run the installer again.
 
-**The dashboard won't open.** Give it a minute after starting. If it still
+**The launcher won't open.** Give it a minute after starting. If it still
 won't, see what it's saying from your HATS folder:
 
 ```text
-docker compose logs hats
+docker compose logs runner-manager
+```
+
+**A project won't start.** Its runner's log says why. For a project called
+paige:
+
+```text
+docker logs hats-runner-paige
 ```
 
 **Something else is using port 3001.** Another program has taken the address
@@ -162,7 +183,7 @@ HATS uses. Close it, or ask whoever looks after your computer for help.
 
 **The agents don't answer.** Usually their model has no key. Check that the
 key for the model each agent uses is in `.env`, and that you ran
-`docker compose up -d` after adding it.
+`docker compose up -d` and restarted the project after adding it.
 
 **The Agent Library shows only Claude Code.** On a new installation that's
 expected: it fills up as you add agents. If you had agents there before, click

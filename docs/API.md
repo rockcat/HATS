@@ -43,6 +43,12 @@ flowchart LR
 | **Project Server** | `http://localhost:3020/api/v1/…` | No | [project-server.openapi.yaml](../packages/contracts/openapi/project-server.openapi.yaml) |
 | **Agent Library** | `http://localhost:3010/api/v1/…` | No | [agent-library.openapi.yaml](../packages/contracts/openapi/agent-library.openapi.yaml) |
 
+A runner run from source is on 3001, as in the examples here. On an installed
+machine, port 3001 is the launcher, and each project's runner has a port of its
+own from 3101, shown beside the project in the launcher: use that port instead.
+The launcher answers sign-in (`/api/auth/…`), project export and import, and
+the runner manager's `/api/v1/runners`.
+
 **Which API to use:**
 
 - **Embodiment API:** a stable, versioned contract for apps that talk to agents,

@@ -18,8 +18,10 @@ one thing and reaches the others only through a published API.
                                                  ▼
 ┌──────────────────┐  ProjectDefinition ┌──────────────────┐
 │   Team Runner    │◀──────────────────▶│  Project Server  │
-│  :3001 + dash    │                    │    API :3020     │
+│ one per project, │                    │    API :3020     │
+│ :3101… + dash    │                    │                  │
 └────────┬─────────┘                    └──────────────────┘
+         │ started by the runner manager, whose launcher is :3001
          │ Embodiment API
          ▼
 ┌──────────────────┐        ┌──────────────────┐
@@ -108,16 +110,34 @@ records each server's tools into the shared MCP catalogue when it connects,
 and the library reads them from there. A server that has never run shows no
 tool list, and only the whole server can be chosen until it has.
 
-### Team Runner — `server/src/`, port 3001
+### Team Runner — `server/src/`, one per project, ports from 3101
 
 Everything it did before, minus what now belongs to the two services above. It
-loads the active project definition from the Project Server, embodies the team,
+loads its project's definition from the Project Server, embodies the team,
 runs meetings, tasks, the kanban board and MCP tools, and writes runtime changes
 to the team back into the project definition.
 
-It also serves the **Embodiment API**, the public contract described below.
+It also serves the **Embodiment API**, the public contract described below,
+and the operator dashboard, both on its own port.
 
-The operator dashboard is unchanged and still lives at `http://localhost:3001`.
+Installed, every project runs on a runner of its own, which the runner manager
+starts. Run from source (`npm run dev`) or from `docker-compose.yml`, one
+runner on 3001 holds whichever project it is switched to.
+
+### Runner manager and launcher — `apps/runner-manager`, port 3001
+
+Starts, stops and lists the runners, one per project, each in a container of
+its own with its own folder under `data/runners/`. Its page, the **launcher**,
+is what `http://localhost:3001` shows: every project, to start, stop and open,
+and new projects and imports. Runners report in to it, and each dashboard's
+project menu lists the others through it.
+
+It runs from the runner's image, compiled with the runner, so export and
+import are the runner's own code. When it starts it moves running runners onto
+the current image, and starts the project the installation last had open if it
+has no runner yet. A project's first runner starts with copies of the settings,
+Google sign-ins, credentials and schedules the single runner of older
+installations kept at the top of the data folder.
 
 ### Speech Service — `apps/speech-service`, port 3050
 
@@ -213,8 +233,8 @@ change one.
 | --- | --- | --- |
 | Agent Template Library | `agent-library.openapi.yaml` | `:3010/api/v1/openapi.yaml` |
 | Project Server | `project-server.openapi.yaml` | `:3020/api/v1/openapi.yaml` |
-| Embodiment | `embodiment.openapi.yaml` | `:3001/api/embodiment/v1/openapi.yaml` |
-| Team Runner | `runner.openapi.yaml` | `:3001/api/openapi/runner.yaml`, and every API at `:3001/api-docs` |
+| Embodiment | `embodiment.openapi.yaml` | `<runner>/api/embodiment/v1/openapi.yaml` |
+| Team Runner | `runner.openapi.yaml` | `<runner>/api/openapi/runner.yaml`, and every API at `<runner>/api-docs` |
 
 ## The Embodiment API
 
