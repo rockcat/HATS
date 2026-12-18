@@ -27,9 +27,9 @@ The installer asks for your Anthropic key, and makes a random password for the `
 
 1. creates the installation folder, `C:\hats` or `~/hats`;
 2. downloads voices and the images;
-3. starts everything, and waits until the runner answers.
+3. starts everything, and waits until the launcher answers.
 
-The dashboard is then at http://localhost:3001.
+The launcher is then at http://localhost:3001. It lists every project. Each project runs on a runner of its own, on a port from 3101: **Start** one, then **Open** it to reach its dashboard. Create a project there too. A project's runner keeps running, through restarts of the machine, until you **Stop** it.
 
 The installation folder ends up like this:
 
@@ -40,13 +40,11 @@ hats/
   data/                everything the installation keeps
 ```
 
-To add other API keys later, edit `.env`, then run `docker compose up -d` in that folder.
+To add other API keys later, edit `.env`, then run `docker compose up -d` in that folder. Runners already running keep the old values until they are stopped and started again from the launcher.
 
 ## Moving a project in
 
-The simplest way is in the dashboard. Open the project menu (the project name at the top of the side menu): **Export this project** on the old machine downloads it as one zip, with the agents' passwords if you tick **Include passwords**. **Import a project…** on the new one, at http://localhost:3001, adds it. Only admins see these.
-
-To have the dashboard at http://localhost:3001 open the imported project, choose **Open here** beside it in the same menu. The runner restarts onto it, after its agents finish what they are doing, and opens it from then on. A project already running on a runner of its own has to be stopped first.
+The simplest way is in the browser. On the old machine, open the project's dashboard and its project menu (the project name at the top of the side menu): **Export this project** downloads it as one zip, with the agents' passwords if you tick **Include passwords**. The launcher's **Export** does the same for a project that isn't running. On the new machine, **Import a project…** in the launcher at http://localhost:3001 adds it; then **Start** it. Only admins see these.
 
 Or from a terminal:
 
@@ -58,7 +56,7 @@ Or from a terminal:
 2. **Copy the zip into `data/`** on the new machine.
 3. **Import it:**
    ```
-   docker compose exec hats node scripts/project-transfer.mjs import /app/runtime_data/paige.hats.zip
+   docker compose exec -e TEAM_RUNNER_URL=http://localhost:3080 runner-manager node scripts/project-transfer.mjs import /app/runtime_data/paige.hats.zip
    ```
    The import lists any voices the project's agents use that aren't installed. Fetch them by running the installer again with those voices:
    - Windows: `-Voices en_GB-alba-medium`
@@ -67,7 +65,9 @@ Or from a terminal:
 
 ## Updating
 
-Run the installer again. It fetches the current compose file and images and restarts the containers. Your `.env` and `data/` are left alone.
+Run the installer again. It fetches the current compose file and images and restarts the containers, and the launcher moves every running project's runner onto the new image. Your `.env` and `data/` are left alone.
+
+Installations from before the launcher ran one runner on port 3001. Updating retires it, and the launcher starts the project it had open on a runner of its own, with copies of its settings, Google sign-ins, passwords and schedules. Other projects get the same copies the first time they are started.
 
 To stay on one release, set `HATS_VERSION=0.1.3` in `.env`. The default is `latest`.
 

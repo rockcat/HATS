@@ -144,33 +144,34 @@ It is also in $envFile. Change it in the dashboard: Settings, Users.
 "@ -ForegroundColor Yellow
 }
 
-if ($NoStart) { Show-Password; Write-Host "`nInstalled. Start it with: docker compose -f $compose up -d"; exit 0 }
+if ($NoStart) { Show-Password; Write-Host "`nInstalled. Start it with: docker compose -f $compose up -d --remove-orphans"; exit 0 }
 
 Step 'Starting'
-docker compose -f $compose up -d
+# --remove-orphans retires what an older installation ran and this one does
+# not, such as its single runner, which would keep port 3001 from the launcher.
+docker compose -f $compose up -d --remove-orphans
 if ($LASTEXITCODE -ne 0) { Fail 'Could not start the containers.' }
 
-Write-Host 'Waiting for the runner...'
+Write-Host 'Waiting for the launcher...'
 $up = $false
 for ($i = 0; $i -lt 60 -and -not $up; $i++) {
-  try { Invoke-WebRequest 'http://localhost:3001/api/state' -UseBasicParsing -TimeoutSec 3 | Out-Null; $up = $true }
-  catch { if ($_.Exception.Response) { $up = $true } else { Start-Sleep 3 } }
+  try { Invoke-WebRequest 'http://localhost:3001/api/v1/health' -UseBasicParsing -TimeoutSec 3 | Out-Null; $up = $true }
+  catch { Start-Sleep 3 }
 }
-if (-not $up) { Fail "The runner has not answered after 3 minutes. See: docker compose -f $compose logs hats" }
+if (-not $up) { Fail "The launcher has not answered after 3 minutes. See: docker compose -f $compose logs runner-manager" }
 
 Write-Host @"
 
 HATS is running.
 
-  Dashboard          http://localhost:3001
+  Launcher           http://localhost:3001
   Agent Template Library      http://localhost:3010
   Project Designer   http://localhost:3030
   Project View       http://localhost:3070
 
-To bring a project from another machine, export it there:
-  node --env-file=.env scripts/project-transfer.mjs export <project> [--credentials]
-then put the zip in $Dir\data and run:
-  docker compose -f $compose exec hats node scripts/project-transfer.mjs import /app/runtime_data/<project>.hats.zip
+The launcher lists every project. Each runs on a runner of its own: start
+one there and open it. Create a project there too, or import one exported
+from another machine.
 
 Update later by running this script again.
 "@ -ForegroundColor Green

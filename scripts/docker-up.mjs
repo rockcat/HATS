@@ -2,16 +2,16 @@
 /**
  * Build everything from this checkout and run it in Docker.
  *
- *   npm run docker:up      # build and start the services, then the runner
- *   npm run docker:down    # stop them all
+ *   npm run docker:up      # build and start the services and the launcher
+ *   npm run docker:down    # stop them
  *
- * The runner (docker-compose.yml) and the services (docker-compose.services.yml)
- * are separate compose projects, so each can be restarted without the other.
+ * The launcher, at http://localhost:3001, starts a runner for each project.
+ * It is rebuilt here with the runner image, and on starting it moves the
+ * runners that were running onto the new image. A runner it started keeps
+ * running through docker:down; stop it from the launcher.
  *
- * The services go first. The runner looks for the Agent Library once, when it
- * starts; if the library is not answering yet it falls back to a local
- * agents.json and keeps that until it is restarted, showing only the built-in
- * agents. So each stack is waited on before the next one starts.
+ * --remove-orphans retires the single runner this used to start from
+ * docker-compose.yml, which held port 3001.
  */
 
 import { spawn } from 'child_process';
@@ -36,7 +36,7 @@ const answers = async (url, accept) => {
 
 // Compose has been seen to rebuild the image yet leave the old containers
 // running, serving old code. Always replace them, in both stacks.
-const UP_FLAGS = ['--force-recreate'];
+const UP_FLAGS = ['--force-recreate', '--remove-orphans'];
 
 /**
  * The two stacks, in start order. `ready` is where to look once it is up, and
@@ -44,24 +44,13 @@ const UP_FLAGS = ['--force-recreate'];
  */
 const STACKS = [
   {
-    name: 'services',
+    name: 'services and the launcher',
     files: ['-f', 'docker-compose.services.yml'],
     ready: {
-      what: 'the Agent Library',
-      url: 'http://localhost:3010/api/v1/health',
-      accept: async (res) => res.ok && (await res.json())?.ok === true,
-      logs: 'docker compose -f docker-compose.services.yml logs agent-library',
-    },
-  },
-  {
-    name: 'runner',
-    files: ['-f', 'docker-compose.yml'],
-    ready: {
-      what: 'the runner',
-      // /api/ needs a login, so a 401 means alive: anything under 500 will do.
-      url: 'http://localhost:3001/api/state',
-      accept: async (res) => res.status < 500,
-      logs: 'docker compose logs hats',
+      what: 'the launcher',
+      url: 'http://localhost:3001/api/v1/health',
+      accept: async (res) => res.ok,
+      logs: 'docker compose -f docker-compose.services.yml logs runner-manager',
     },
   },
 ];
@@ -84,7 +73,7 @@ const waitFor = async ({ url, accept }, deadline) => {
 
 const up = async () => {
   if (!existsSync(path.join(REPO_ROOT, '.env'))) {
-    console.error('No .env in the repo root. Both compose files read it; create it first (see README).');
+    console.error('No .env in the repo root. The compose files read it; create it first (see README).');
     return 1;
   }
   for (const { name, files, ready } of STACKS) {
@@ -100,13 +89,12 @@ const up = async () => {
       return 1;
     }
   }
-  console.log('\nAll up. Dashboard: http://localhost:3001');
+  console.log('\nAll up. Launcher: http://localhost:3001');
   return 0;
 };
 
 const down = async () => {
   let worst = 0;
-  // The runner first, the reverse of starting.
   for (const { name, files } of [...STACKS].reverse()) {
     console.log(`\n== Stopping the ${name}`);
     const code = await runDocker(['compose', ...files, 'down']);

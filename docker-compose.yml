@@ -1,3 +1,11 @@
+# One runner on its own, on port 3001, for working without the services:
+#
+#   docker compose up -d
+#
+# With the services, the launcher has port 3001 and starts a runner for each
+# project itself, from the image this builds: see docker-compose.services.yml
+# and npm run docker:up. Stop the launcher before starting this.
+
 services:
   hats:
     build: .

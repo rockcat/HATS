@@ -1,16 +1,15 @@
-# The services.
+# The services, and the launcher.
 #
-#   docker compose -f docker-compose.services.yml up -d
+#   docker compose -f docker-compose.services.yml up -d --remove-orphans
 #   docker compose -f docker-compose.services.yml logs -f companion
 #
-# The runner is not here. It has its own compose file, docker-compose.yml,
-# and is started from that when it is wanted:
+# The launcher, at http://localhost:3001, is the runner manager's page: every
+# project, each on a runner of its own that it starts from the runner image,
+# hats:latest. --remove-orphans retires the single runner docker-compose.yml
+# used to start here, which held port 3001.
 #
-#   docker compose up -d
-#
-# These services reach it on the host at 3001, which is the port it publishes.
-# That works whether it is running in a container, from source, or on another
-# machine entirely — set TEAM_RUNNER_URL in .env to point somewhere else.
+# docker-compose.yml still runs one runner on its own, on 3001, for working
+# without the services. Stop the launcher first: both want the port.
 #
 # All seven are built from one image, Dockerfile.services: they share a
 # dependency tree and a source tree and differ only in which file they start.
@@ -38,7 +37,9 @@ x-service: &service
     # The runner is outside this compose project, so it is reached on the
     # host rather than by service name. Override in .env to point at another
     # machine.
-    TEAM_RUNNER_URL: ${TEAM_RUNNER_URL:-http://host.docker.internal:3001}
+    # Companion and Project View follow one project's runner. Runners keep
+    # their ports, shown in the launcher; set this to the one to follow.
+    TEAM_RUNNER_URL: ${TEAM_RUNNER_URL:-http://host.docker.internal:3101}
   extra_hosts:
     # Docker Desktop provides this; Linux needs it spelled out.
     - "host.docker.internal:host-gateway"
@@ -101,16 +102,22 @@ services:
     ports: ["3090:3090"]
     command: ["node", "--import", "tsx/esm", "apps/auth-service/src/main.ts"]
 
-  # Lists every runner and starts one per project. Published here because the
-  # runner is outside this compose project and reports in from the host; the
-  # installed docker-compose.yml keeps it private. Runners it starts join this
-  # project's network, so they reach the services by name.
+  # The launcher, on 3001: lists every project and starts a runner for each.
+  # Also on 3080, where a runner run from source reports in. Runners it starts
+  # join this project's network, so they reach the services by name.
+  #
+  # It runs from the runner's image, built here from ./Dockerfile, whose code
+  # it uses to move projects; the runners it starts use the same image.
   runner-manager:
     <<: *service
-    ports: ["3080:3080"]
-    command: ["node", "--import", "tsx/esm", "apps/runner-manager/src/main.ts"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hats:latest
+    ports: ["3001:3080", "3080:3080"]
+    command: ["node", "server/dist/apps/runner-manager/src/main.js"]
     volumes:
-      - ${HATS_DATA:-../hats-data}:/workspace/HATS/runtime_data
+      - ${HATS_DATA:-../hats-data}:/app/runtime_data
       # Docker itself, to start runners. Whoever holds this can do anything
       # on the host; the manager only starts runner containers, for admins.
       - /var/run/docker.sock:/var/run/docker.sock
@@ -118,6 +125,8 @@ services:
       - ./.env:/hats/.env:ro
     environment:
       <<: *service-env
+      RUNTIME_DIR: /app/runtime_data
+      HATS_LAUNCHER_PORT: "3001"
       AUTH_SERVICE_URL: http://auth-service:3090
       RUNNER_MANAGER_URL: http://runner-manager:3080
       # Runners it starts are on this network, so they use the service name.

@@ -128,34 +128,34 @@ docker compose -f "$COMPOSE" pull || fail 'Could not pull the images.'
 
 if [ -n "${HATS_NO_START:-}" ]; then
   show_password
-  echo "Installed. Start it with: docker compose -f $COMPOSE up -d"; exit 0
+  echo "Installed. Start it with: docker compose -f $COMPOSE up -d --remove-orphans"; exit 0
 fi
 
 step 'Starting'
-docker compose -f "$COMPOSE" up -d || fail 'Could not start the containers.'
+# --remove-orphans retires what an older installation ran and this one does
+# not, such as its single runner, which would keep port 3001 from the launcher.
+docker compose -f "$COMPOSE" up -d --remove-orphans || fail 'Could not start the containers.'
 
-echo 'Waiting for the runner...'
+echo 'Waiting for the launcher...'
 for _ in $(seq 60); do
-  # Any HTTP reply at all means it is up: /api/ needs a login, so 401 is fine.
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:3001/api/state || true)
-  [ "$code" != "000" ] && break
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:3001/api/v1/health || true)
+  [ "$code" = "200" ] && break
   sleep 3
 done
-[ "$code" != "000" ] || fail "The runner has not answered after 3 minutes. See: docker compose -f $COMPOSE logs hats"
+[ "$code" = "200" ] || fail "The launcher has not answered after 3 minutes. See: docker compose -f $COMPOSE logs runner-manager"
 
 cat <<EOF
 
 HATS is running.
 
-  Dashboard          http://localhost:3001
+  Launcher           http://localhost:3001
   Agent Template Library      http://localhost:3010
   Project Designer   http://localhost:3030
   Project View       http://localhost:3070
 
-To bring a project from another machine, export it there:
-  node --env-file=.env scripts/project-transfer.mjs export <project> [--credentials]
-then put the zip in $DIR/data and run:
-  docker compose -f $COMPOSE exec hats node scripts/project-transfer.mjs import /app/runtime_data/<project>.hats.zip
+The launcher lists every project. Each runs on a runner of its own: start
+one there and open it. Create a project there too, or import one exported
+from another machine.
 
 Update later by running this script again.
 EOF

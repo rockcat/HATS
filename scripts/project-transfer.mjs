@@ -14,9 +14,11 @@
  * existing project with the same id is refused (use --as), and agents already
  * in the library keep their current template and credentials.
  *
- * The Team Runner must be running on both machines, with the Project Server
- * and Agent Library. Signs in as an admin with HATS_API_KEY, or with
- * HATS_ADMIN_USERNAME / HATS_ADMIN_PASSWORD.
+ * It talks to the launcher, at TEAM_RUNNER_URL (default http://localhost:3001),
+ * which needs the Project Server and Agent Library. The launcher exports a
+ * project whose runner is stopped; a running one exports from its own
+ * runner's address, which saves it first. Signs in as an admin with
+ * HATS_API_KEY, or with HATS_ADMIN_USERNAME / HATS_ADMIN_PASSWORD.
  */
 
 import { readFile, writeFile } from 'fs/promises';
