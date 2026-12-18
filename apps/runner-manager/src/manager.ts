@@ -7,6 +7,7 @@ import { Registry, freePort } from './registry.js';
 import { containerName, parseEnvFile, projectProblem, runnerSpec } from './runner-spec.js';
 import type { RunnerInfo } from './types.js';
 import { MOUNTS_FILE, readRunnerMounts } from './runner-mounts.js';
+import { seedRunnerFolder } from './runner-seed.js';
 
 export interface ManagerOptions {
   docker: Pick<Docker, 'self' | 'runners' | 'create' | 'start' | 'stop' | 'remove'>;
@@ -87,6 +88,9 @@ export class RunnerManager {
     if (port === null) throw new LaunchError(503, `No free port between ${this.o.ports.from} and ${this.o.ports.to}.`);
 
     const { hostData, network } = await this.o.docker.self(this.o.selfId, this.o.dataDir);
+    // Before its folder is made below, which would count as having one.
+    const seeded = await seedRunnerFolder(this.o.dataDir, project);
+    if (seeded.length) console.log(`[RunnerManager] ${project}'s first runner starts with the main runner's ${seeded.join(', ')}`);
     // Made here rather than left to Docker, which would create them as root.
     for (const dir of [['runners', project], ['projects', project], ['avatars']]) {
       await mkdir(path.join(this.o.dataDir, ...dir), { recursive: true });
