@@ -66,14 +66,25 @@ export class Docker {
   /** Every runner container this manager started, running or not. */
   async runners(): Promise<ManagedContainer[]> {
     const filters = encodeURIComponent(JSON.stringify({ label: [`${LABELS.managed}=1`] }));
-    const list = await this.call<Array<{ Id: string; State: string; Labels: Record<string, string> }>>(
+    const list = await this.call<Array<{ Id: string; State: string; ImageID?: string; Labels: Record<string, string> }>>(
       'GET', `/containers/json?all=1&filters=${filters}`);
     return list.map((c) => ({
       id: c.Id,
       project: c.Labels[LABELS.project] ?? '',
       port: Number(c.Labels[LABELS.port] ?? 0),
       running: c.State === 'running',
+      ...(c.ImageID && { image: c.ImageID }),
     })).filter((c) => c.project && c.port);
+  }
+
+  /** The id of the image `ref` names on this machine, or null when it has not been pulled. */
+  async imageId(ref: string): Promise<string | null> {
+    try {
+      return (await this.call<{ Id: string }>('GET', `/images/${encodeURI(ref)}/json`)).Id;
+    } catch (err) {
+      if (err instanceof DockerError && err.status === 404) return null;
+      throw err;
+    }
   }
 
   async create(name: string, spec: Record<string, unknown>): Promise<string> {

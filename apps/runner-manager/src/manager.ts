@@ -10,7 +10,7 @@ import { MOUNTS_FILE, readRunnerMounts } from './runner-mounts.js';
 import { seedRunnerFolder } from './runner-seed.js';
 
 export interface ManagerOptions {
-  docker: Pick<Docker, 'self' | 'runners' | 'create' | 'start' | 'stop' | 'remove'>;
+  docker: Pick<Docker, 'self' | 'runners' | 'create' | 'start' | 'stop' | 'remove' | 'imageId'>;
   registry: Registry;
   /** This container's id: Docker names it after it unless told otherwise. */
   selfId: string;
@@ -25,6 +25,8 @@ export interface ManagerOptions {
   overrides: Record<string, string>;
   /** Project ids and names from the Project Server. */
   listProjects: () => Promise<Array<{ id: string; name: string }>>;
+  /** The project the installation last had open, from the Project Server. */
+  activeProject?: () => Promise<string | null>;
 }
 
 export class LaunchError extends Error {
@@ -57,7 +59,11 @@ export class RunnerManager {
     return rows.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  async launch(project: string): Promise<RunnerInfo> {
+  /**
+   * Start `project`'s runner. `preferredPort` keeps a runner that is being
+   * replaced on the port it had, when that is free.
+   */
+  async launch(project: string, preferredPort?: number): Promise<RunnerInfo> {
     const problem = projectProblem(project);
     if (problem) throw new LaunchError(400, problem);
     // Checked before anything is stopped or removed: a bad file leaves the old runner as it was.
@@ -84,7 +90,10 @@ export class RunnerManager {
       throw new LaunchError(409, `${project} already has a runner, on port ${existing.port}.`);
     }
     const others = runners.filter((r) => r !== existing);
-    const port = freePort(others.map((r) => r.port), this.o.ports.from, this.o.ports.to);
+    const used = others.map((r) => r.port);
+    const port = preferredPort !== undefined && !used.includes(preferredPort)
+      ? preferredPort
+      : freePort(used, this.o.ports.from, this.o.ports.to);
     if (port === null) throw new LaunchError(503, `No free port between ${this.o.ports.from} and ${this.o.ports.to}.`);
 
     const { hostData, network } = await this.o.docker.self(this.o.selfId, this.o.dataDir);
@@ -119,6 +128,40 @@ export class RunnerManager {
     if (runner.status === 'stopped') return;
     await this.o.docker.stop(runner.container);
     this.o.registry.goodbye(project);
+  }
+
+  /**
+   * Run once as the manager starts. Every runner left running on an older
+   * image is replaced by one on the current image, on the same port, so
+   * pulling a new version updates every project. And on an installation
+   * that had a single main runner, the project it last had open is started if
+   * it has no runner of its own yet, so the team carries on by itself.
+   *
+   * Returns what was done, for the log. Nothing here stops the manager
+   * starting: a runner that fails is left for someone to start by hand.
+   */
+  async atStartup(): Promise<string[]> {
+    const done: string[] = [];
+    const containers = await this.o.docker.runners();
+    const current = await this.o.docker.imageId(this.o.image).catch(() => null);
+    for (const c of containers) {
+      if (!current || !c.running || !c.image || c.image === current) continue;
+      try {
+        await this.remove(c.project);
+        await this.launch(c.project, c.port);
+        done.push(`replaced ${c.project}'s runner with one on the current image`);
+      } catch (err) {
+        done.push(`could not replace ${c.project}'s runner: ${(err as Error).message}`);
+      }
+    }
+    // A runner stopped on purpose keeps its container, so it is not started here.
+    const active = await this.o.activeProject?.().catch(() => null);
+    if (active && !containers.some((c) => c.project.toLowerCase() === active.toLowerCase())) {
+      await this.launch(active).then(
+        (r) => done.push(`started ${active}, the project last open, on port ${r.port}`),
+        (err: Error) => done.push(`could not start ${active}: ${err.message}`));
+    }
+    return done;
   }
 
   /** Stop and remove a runner this manager started. Its data folder stays. */

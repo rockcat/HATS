@@ -51,6 +51,24 @@ async function listProjects(): Promise<Array<{ id: string; name: string }>> {
   return (body.projects ?? []).map((p) => ({ id: p.id, name: p.name ?? p.id }));
 }
 
+/** A little over a runner's heartbeat, 30 seconds. */
+const STARTUP_CHECK_MS = 35_000;
+
+/**
+ * The project the installation last had open, or null. Asked a few times:
+ * the Project Server may still be starting alongside this service.
+ */
+async function activeProject(): Promise<string | null> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    try {
+      const res = await fetch(`${config.projectServerUrl.replace(/\/$/, '')}/api/v1/active`, { signal: AbortSignal.timeout(5_000) });
+      if (res.ok) return ((await res.json()) as { activeProjectId?: string | null }).activeProjectId ?? null;
+    } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 3_000));
+  }
+  return null;
+}
+
 async function main(): Promise<void> {
   const registry = new Registry();
   const manager = new RunnerManager({
@@ -63,6 +81,7 @@ async function main(): Promise<void> {
     envFile: env['HATS_ENV_FILE'] || null,
     overrides: Object.fromEntries(OVERRIDE_KEYS.flatMap((k) => (env[k] ? [[k, env[k]!]] : []))),
     listProjects,
+    activeProject,
   });
 
   if (!config.authServiceUrl) {
@@ -91,6 +110,16 @@ async function main(): Promise<void> {
       `ports:        ${portFrom}-${portTo}`,
     ],
   });
+
+  // After every runner has had time to report in, so one running outside
+  // Docker, from a source checkout say, is known and not started twice.
+  if (existsSync(config.socket)) {
+    setTimeout(() => {
+      manager.atStartup()
+        .then((done) => { for (const line of done) console.log(`[${config.name}] ${line}`); })
+        .catch((err: Error) => console.warn(`[${config.name}] could not check the runners: ${err.message}`));
+    }, STARTUP_CHECK_MS);
+  }
 }
 
 main().catch((err) => {

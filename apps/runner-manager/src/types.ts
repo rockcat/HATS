@@ -38,4 +38,6 @@ export interface ManagedContainer {
   project: string;
   port: number;
   running: boolean;
+  /** The id of the image it was created from. */
+  image?: string;
 }
