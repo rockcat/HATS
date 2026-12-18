@@ -371,6 +371,6 @@ describe('which runner can import', () => {
     expect(importRefusal(false, false)).toBeNull();
     expect(importRefusal(false, true)).toBeNull();
     expect(importRefusal(true, false)).toBeNull();
-    expect(importRefusal(true, true)).toMatch(/main runner/);
+    expect(importRefusal(true, true)).toMatch(/launcher/);
   });
 });

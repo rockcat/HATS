@@ -275,6 +275,12 @@ header h1 {
   cursor: default;
 }
 .runner-row--open { cursor: pointer; }
+.runner-home-link {
+  display: block;
+  border-top: 1px solid var(--border);
+  color: var(--accent);
+  text-decoration: none;
+}
 .runner-row-name {
   flex: 1;
   min-width: 4em;

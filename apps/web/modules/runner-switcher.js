@@ -3,18 +3,17 @@
 // With a runner manager, each project has its own runner, and the project
 // badge lists them all: choosing another project opens its runner's
 // dashboard, and a project with no runner can be started from here (admins
-// only). Sign-in is shared, so the other dashboard opens signed in.
+// only). Sign-in is shared, so the other dashboard opens signed in. The
+// launcher, the runner manager's own page, lists them all too, and is where
+// a dashboard goes when its runner stops.
 //
 // Without one, project.js switches projects inside this runner, as before.
 
 import { browserUrl } from './services.js';
-import { openHere } from './startup-project.js';
-
-/** True on the main runner for an admin: another project can be opened here. */
-let canOpenHere = false;
-export function allowOpenHere(allowed) { canOpenHere = allowed; }
 
 const POLL_MS  = 2_000;
+/** How long the stopping notice shows before the launcher opens. */
+const LEAVE_MS = 4_000;
 const START_MS = 120_000;
 
 /** Whether this runner has a runner manager to ask. */
@@ -71,6 +70,14 @@ export async function openRunnerFor(project, currentId) {
 /** The project this dashboard's runner holds, as the list was last filled for. */
 let currentProjectOfPage = null;
 
+/** The launcher's port, as the runner manager last said. */
+let launcherPort = null;
+
+/** The launcher's address from this page, or null when the manager has not said. Pure. */
+export function launcherUrl(port, here = location) {
+  return port ? `${here.protocol}//${here.hostname}:${port}/` : null;
+}
+
 /** Fill the switcher with every project and its runner. */
 export async function loadRunnerList(currentId) {
   currentProjectOfPage = currentId;
@@ -86,10 +93,20 @@ export async function loadRunnerList(currentId) {
     return;
   }
   const { projects, canLaunch } = data;
+  launcherPort = data.launcherPort ?? null;
   if (!projects.length) { message(list, 'No projects found.'); return; }
 
   list.innerHTML = '';
   for (const project of projects) list.appendChild(projectRow(project, currentId, canLaunch));
+  const home = launcherUrl(launcherPort);
+  if (home) {
+    const link = document.createElement('a');
+    link.className = 'project-switcher-row runner-home-link';
+    link.href = home;
+    link.textContent = 'All projects…';
+    link.title = 'The launcher: every project, new projects and imports';
+    list.appendChild(link);
+  }
 }
 
 function projectRow(project, currentId, canLaunch) {
@@ -118,12 +135,6 @@ function projectRow(project, currentId, canLaunch) {
   if (canStop) row.appendChild(button('Stop', () => void stopRunner(id, name, isCurrent, status)));
 
   if (isCurrent) return row;
-
-  // Not one running on its own runner: two runners must never hold one project.
-  if (canOpenHere && runner?.status !== 'running' && runner?.status !== 'starting') {
-    const currentName = document.querySelector('.runner-row.active .runner-row-name')?.textContent ?? currentId;
-    row.appendChild(button('Open here', () => void openHere(id, name, currentName)));
-  }
 
   if (runner?.status === 'running') {
     row.classList.add('runner-row--open');
@@ -173,14 +184,19 @@ async function stopRunner(project, name, isCurrent, status) {
   if (!isCurrent) void loadRunnerList(currentProjectOfPage);
 }
 
-/** Cover this dashboard while its runner stops: it is about to lose its connection. */
+/**
+ * Cover this dashboard while its runner stops: it is about to lose its
+ * connection. Then go to the launcher, where it can be started again.
+ */
 function showStopping(name) {
   const cover = document.createElement('div');
   cover.id = 'runner-stopping';
   cover.className = 'runner-stopping';
+  const home = launcherUrl(launcherPort);
   cover.textContent = `Stopping ${name}'s runner: its agents are finishing what they are doing, then it saves. `
-    + 'Start it again from another runner\'s project list.';
+    + (home ? 'The launcher opens next, where it can be started again.' : 'Start it again from another runner\'s project list.');
   document.body.appendChild(cover);
+  if (home) setTimeout(() => { location.href = home; }, LEAVE_MS);
 }
 
 /** Start a runner for `project`, wait for it to answer, then open it. */

@@ -65,7 +65,7 @@ export function transferDepsFrom(source: {
  */
 export function importRefusal(runnerManaged: boolean, locked: boolean): string | null {
   return runnerManaged && locked
-    ? 'This runner holds only its own project. Import on the main runner, the one on port 3001.'
+    ? 'This runner holds only its own project. Import from the launcher, the page that lists every project.'
     : null;
 }
 

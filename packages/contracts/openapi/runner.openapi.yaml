@@ -486,24 +486,6 @@ paths:
       operationId: switchProject
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string } } } } } }
       responses: { '200': { $ref: '#/components/responses/Json' }, '409': { description: This runner is locked to its project, or busy } }
-  /api/project/startup:
-    get:
-      tags: [Project]
-      summary: The project this runner opens when it starts, and whether it can restart itself
-      operationId: getStartupProject
-      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { id: { type: string }, canRestart: { type: boolean } } } } } } }
-    put:
-      tags: [Project]
-      summary: Choose the project this runner opens when it starts
-      description: In a container the runner then restarts onto it, saving first. Admins only, and not on a runner kept to one project.
-      operationId: setStartupProject
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string } } } } } }
-      responses:
-        '200': { description: Chosen, content: { application/json: { schema: { type: object, properties: { id: { type: string }, restarting: { type: boolean } } } } } }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { description: This runner is kept to its own project, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /api/project/goal:
     get: { tags: [Project], summary: The goal, operationId: getGoal, responses: { '200': { $ref: '#/components/responses/Json' } } }
     put:
