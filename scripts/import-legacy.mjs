@@ -24,8 +24,8 @@ import * as path from 'path';
 
 const DRY_RUN = process.argv.includes('--dry-run');
 const PROJECTS_ROOT = path.resolve(process.env['PROJECTS_ROOT'] ?? './projects');
-const LIBRARY = (process.env['AGENT_LIBRARY_URL'] ?? 'http://localhost:3010') + '/api/v1';
-const PROJECTS = (process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:3020') + '/api/v1';
+const LIBRARY = (process.env['AGENT_LIBRARY_URL'] ?? 'http://localhost:4001') + '/api/v1';
+const PROJECTS = (process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:4002') + '/api/v1';
 
 const VALID_HATS = new Set(['none', 'white', 'red', 'black', 'yellow', 'green', 'blue']);
 const VALID_PROVIDERS = new Set(['anthropic', 'openai', 'gemini', 'ollama', 'lmstudio', 'external', 'mock']);

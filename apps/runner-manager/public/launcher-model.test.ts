@@ -7,20 +7,20 @@ const viewer = { admin: false, canLaunch: false };
 
 describe('a project\'s row in the launcher', () => {
   it('opens a running runner, and lets an admin stop it', () => {
-    const runner = { status: 'running', port: 3102, container: 'c', managed: true };
+    const runner = { status: 'running', port: 4101, container: 'c', managed: true };
     expect(rowActions(runner, admin)).toEqual(['open', 'stop']);
     expect(rowActions(runner, viewer)).toEqual(['open']);
-    expect(statusText(runner)).toBe('Running on port 3102');
+    expect(statusText(runner)).toBe('Running on port 4101');
   });
 
   it('starts a project with no runner, or a stopped one, and exports it', () => {
     expect(rowActions(null, admin)).toEqual(['start', 'export']);
-    expect(rowActions({ status: 'stopped', managed: true, port: 3101 }, admin)).toEqual(['start', 'export']);
+    expect(rowActions({ status: 'stopped', managed: true, port: 4100 }, admin)).toEqual(['start', 'export']);
     expect(statusText(null)).toBe('Not started');
   });
 
   it('leaves alone a runner that is not answering, so a project never gets two', () => {
-    expect(rowActions({ status: 'unreachable', port: 3101 }, admin)).toEqual([]);
+    expect(rowActions({ status: 'unreachable', port: 4100 }, admin)).toEqual([]);
     // Stopped somewhere this installation cannot reach.
     expect(rowActions({ status: 'stopped', managed: false, port: 3001 }, admin)).toEqual(['export']);
   });

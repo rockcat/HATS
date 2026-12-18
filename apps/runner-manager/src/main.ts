@@ -32,17 +32,17 @@ const PUBLIC_DIR = path.join(HERE, '..', 'public');
 const WEB_DIR = path.join(HERE, '..', '..', 'web');
 
 const env = process.env;
-const [portFrom, portTo] = (env['RUNNER_PORTS'] ?? '3101-3199').split('-').map(Number);
+const [portFrom, portTo] = (env['RUNNER_PORTS'] ?? '4100-4199').split('-').map(Number);
 
 const config = {
   name: 'RunnerManager',
   version: '1.0.0',
-  port: Number(env['RUNNER_MANAGER_PORT'] ?? 3080),
-  /** Where people open the launcher: compose publishes this service on 3001. */
-  publicPort: Number(env['HATS_LAUNCHER_PORT'] || env['RUNNER_MANAGER_PORT'] || 3080),
+  port: Number(env['RUNNER_MANAGER_PORT'] ?? 4000),
+  /** Where people open the launcher: compose publishes this service on 4000. */
+  publicPort: Number(env['HATS_LAUNCHER_PORT'] || env['RUNNER_MANAGER_PORT'] || 4000),
   socket: env['DOCKER_SOCKET'] ?? '/var/run/docker.sock',
   image: env['RUNNER_IMAGE'] ?? 'ghcr.io/rockcat/hats/runner:latest',
-  projectServerUrl: env['PROJECT_SERVER_URL'] ?? 'http://localhost:3020',
+  projectServerUrl: env['PROJECT_SERVER_URL'] ?? 'http://localhost:4002',
   agentLibraryUrl: env['AGENT_LIBRARY_URL'] || null,
   authServiceUrl: env['AUTH_SERVICE_URL'] || null,
 } as const;
@@ -90,7 +90,7 @@ async function main(): Promise<void> {
     selfId: env['HOSTNAME'] ?? '',
     dataDir: runtimeDir(),
     image: config.image,
-    ports: { from: portFrom ?? 3101, to: portTo ?? 3199 },
+    ports: { from: portFrom ?? 4100, to: portTo ?? 4199 },
     envFile: env['HATS_ENV_FILE'] || null,
     overrides: Object.fromEntries(OVERRIDE_KEYS.flatMap((k) => (env[k] ? [[k, env[k]!]] : []))),
     listProjects,

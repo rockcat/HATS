@@ -55,7 +55,7 @@ describe('a project\'s extra mounts', () => {
 
   it('are added after the runner\'s own folders', () => {
     const spec = runnerSpec({
-      project: 'precis', port: 3101, image: 'hats:latest', hostData: 'F:/data', network: 'n',
+      project: 'precis', port: 4100, image: 'hats:latest', hostData: 'F:/data', network: 'n',
       settings: {}, overrides: {}, mounts: mountsFor(file, 'precis').mounts,
     }) as { HostConfig: { Binds: string[] } };
     expect(spec.HostConfig.Binds.slice(0, 3).every(b => b.startsWith('F:/data/'))).toBe(true);

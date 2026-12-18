@@ -4,7 +4,7 @@ import { runtimeDir } from '@hats/core/runtime-dir';
 export const config = {
   name: 'SpeechService',
   version: '1.0.0',
-  port: Number(process.env['SPEECH_SERVICE_PORT'] ?? 3050),
+  port: Number(process.env['SPEECH_SERVICE_PORT'] ?? 4005),
   /**
    * Piper voice models. The service spawns one TTS server per model, which is
    * exactly why speech is a service: two processes doing that would fight over

@@ -13,15 +13,15 @@ describe('the runners the manager knows', () => {
   });
 
   it('shows its own container as starting until the runner in it reports in', () => {
-    const container = { id: 'c1', project: 'rhoda', port: 3101, running: true };
+    const container = { id: 'c1', project: 'rhoda', port: 4100, running: true };
     expect(mergeRunners([], [container], 0)).toMatchObject([{ project: 'rhoda', status: 'starting', managed: true }]);
-    expect(mergeRunners([{ project: 'Rhoda', port: 3101, at: 0 }], [container], 1)[0])
+    expect(mergeRunners([{ project: 'Rhoda', port: 4100, at: 0 }], [container], 1)[0])
       .toMatchObject({ project: 'Rhoda', status: 'running', managed: true });
   });
 
   it('shows a stopped container as stopped, whatever its runner said last', () => {
-    const merged = mergeRunners([{ project: 'evan', port: 3101, at: 0 }],
-      [{ id: 'c1', project: 'evan', port: 3101, running: false }], 1);
+    const merged = mergeRunners([{ project: 'evan', port: 4100, at: 0 }],
+      [{ id: 'c1', project: 'evan', port: 4100, running: false }], 1);
     expect(merged).toMatchObject([{ status: 'stopped', managed: true }]);
   });
 
@@ -35,11 +35,11 @@ describe('the runners the manager knows', () => {
 
 describe('choosing a port for a new runner', () => {
   it('takes the lowest free one in the range', () => {
-    expect(freePort([3101, 3102], 3101, 3199)).toBe(3103);
-    expect(freePort([], 3101, 3199)).toBe(3101);
+    expect(freePort([4100, 4101], 4100, 4199)).toBe(4102);
+    expect(freePort([], 4100, 4199)).toBe(4100);
   });
   it('says so when the range is full', () => {
-    expect(freePort([3101, 3102], 3101, 3102)).toBeNull();
+    expect(freePort([4100, 4101], 4100, 4101)).toBeNull();
   });
 });
 
@@ -59,9 +59,9 @@ describe('a runner stopping and starting again', () => {
 
   it('shows its own container as stopped once its runner says goodbye, while Docker still has it running', () => {
     const registry = new Registry();
-    registry.heartbeat({ project: 'paige', port: 3101 });
+    registry.heartbeat({ project: 'paige', port: 4100 });
     registry.goodbye('paige');
-    expect(registry.list([{ id: 'c1', project: 'paige', port: 3101, running: true }]))
+    expect(registry.list([{ id: 'c1', project: 'paige', port: 4100, running: true }]))
       .toMatchObject([{ status: 'stopped', managed: true, container: 'c1' }]);
   });
 

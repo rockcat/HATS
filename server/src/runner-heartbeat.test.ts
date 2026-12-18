@@ -6,7 +6,7 @@ describe('reporting in to the runner manager', () => {
     const sent: Array<{ url: string; body: unknown }> = [];
     let project = 'paige';
     const stop = startHeartbeat({
-      managerUrl: 'http://runner-manager:3080/', project: () => project, port: 3002,
+      managerUrl: 'http://runner-manager:4000/', project: () => project, port: 3002,
       fetchImpl: (async (url: string, init?: RequestInit) => {
         sent.push({ url, body: JSON.parse(String(init?.body)) });
         return new Response(null, { status: 204 });
@@ -16,7 +16,7 @@ describe('reporting in to the runner manager', () => {
     stop();
     project = 'evan';
 
-    expect(sent).toEqual([{ url: 'http://runner-manager:3080/api/v1/runners/heartbeat', body: { project: 'paige', port: 3002 } }]);
+    expect(sent).toEqual([{ url: 'http://runner-manager:4000/api/v1/runners/heartbeat', body: { project: 'paige', port: 3002 } }]);
   });
 
   it('carries on when the manager is not there', async () => {
@@ -33,7 +33,7 @@ describe('stopping', () => {
   it('gives its container when it runs in Docker', async () => {
     const sent: unknown[] = [];
     const stop = startHeartbeat({
-      managerUrl: 'http://runner-manager:3080', project: () => 'paige', port: 3002, container: 'abc123',
+      managerUrl: 'http://runner-manager:4000', project: () => 'paige', port: 3002, container: 'abc123',
       fetchImpl: (async (_url: string, init?: RequestInit) => {
         sent.push(JSON.parse(String(init?.body)));
         return new Response(null, { status: 204 });
@@ -52,13 +52,13 @@ describe('stopping', () => {
   it('says goodbye, and never holds up stopping when the manager is gone', async () => {
     const sent: Array<{ url: string; body: unknown }> = [];
     await sayGoodbye({
-      managerUrl: 'http://runner-manager:3080/', project: () => 'paige',
+      managerUrl: 'http://runner-manager:4000/', project: () => 'paige',
       fetchImpl: (async (url: string, init?: RequestInit) => {
         sent.push({ url, body: JSON.parse(String(init?.body)) });
         return new Response(null, { status: 204 });
       }) as typeof fetch,
     });
-    expect(sent).toEqual([{ url: 'http://runner-manager:3080/api/v1/runners/goodbye', body: { project: 'paige' } }]);
+    expect(sent).toEqual([{ url: 'http://runner-manager:4000/api/v1/runners/goodbye', body: { project: 'paige' } }]);
 
     await sayGoodbye({
       managerUrl: 'http://nowhere', project: () => 'p',

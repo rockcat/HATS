@@ -21,7 +21,7 @@ describe('checking with the auth service', () => {
   it('asks once, then trusts the answer for a while', async () => {
     let calls = 0;
     let now = 0;
-    const auth = remoteAuthenticator('http://auth:3090', (async (_url: string, init?: RequestInit) => {
+    const auth = remoteAuthenticator('http://auth:4009', (async (_url: string, init?: RequestInit) => {
       calls++;
       expect((init?.headers as Record<string, string>)['Authorization']).toBe('Bearer sid1');
       return new Response(JSON.stringify(user), { status: 200 });

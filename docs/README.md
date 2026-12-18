@@ -238,11 +238,11 @@ npm start
 
 | | URL |
 | --- | --- |
-| Operator dashboard | <http://localhost:3001> |
-| Agent Template Library | <http://localhost:3010> |
-| Project Designer | <http://localhost:3030> |
-| Embodiment API test | <http://localhost:3040> |
-| Embodiment API spec | <http://localhost:3001/api/embodiment/v1/openapi.yaml> |
+| Operator dashboard | <http://localhost:4100> |
+| Agent Template Library | <http://localhost:4001> |
+| Project Designer | <http://localhost:4003> |
+| Embodiment API test | <http://localhost:4004> |
+| Embodiment API spec | <http://localhost:4100/api/embodiment/v1/openapi.yaml> |
 
 Create a few agents in the Agent Template Library, compose a team in the Project Designer,
 start the runner, then click **Open runner** to open the project in it.
@@ -264,10 +264,10 @@ scripts\setup.bat
 
 ```sh
 apps/
-  agent-library/    Agent Template Library service — API + UI (port 3010)
-  project-server/   Project Server — project definitions API (port 3020)
-  project-designer/ Project Designer UI (port 3030)
-  embodiment-test/  Embodiment API test harness (port 3040)
+  agent-library/    Agent Template Library service — API + UI (port 4001)
+  project-server/   Project Server — project definitions API (port 4002)
+  project-designer/ Project Designer UI (port 4003)
+  embodiment-test/  Embodiment API test harness (port 4004)
 packages/
   contracts/      JSON Schemas, OpenAPI documents, shared types and validators
   service-kit/    HTTP shell shared by the services (router, SSE, JSON store, proxy)
@@ -275,7 +275,7 @@ packages/
   ui-kit/         Shared CSS and browser helpers, served at /ui-kit
 server/src/
   agent/          Agent execution loop and state machine
-  api/            HTTP + SSE + WebSocket server (port 3001)
+  api/            HTTP + SSE + WebSocket server (port 4100)
   embodiment/     Embodiment API router, event and agent mappers
   hats/           Six Thinking Hat definitions and directives
   human/          CLI interface for terminal interaction

@@ -58,9 +58,9 @@ COPY apps/     ./apps/
 COPY packages/ ./packages/
 COPY scripts/  ./scripts/
 
-# 3010 library · 3020 projects · 3030 designer · 3040 embodiment
-# 3060 companion · 3070 project view · 3080 runner manager · 3090 auth
-EXPOSE 3010 3020 3030 3040 3060 3070 3080 3090
+# 4001 library · 4002 projects · 4003 designer · 4004 embodiment
+# 4006 companion · 4007 project view · 4000 runner manager · 4009 auth
+EXPOSE 4001 4002 4003 4004 4006 4007 4000 4009
 
 # Overridden per service by compose. The library is the one most things need.
 CMD ["node", "--import", "tsx/esm", "apps/agent-library/src/main.ts"]
@@ -106,6 +106,6 @@ ENV PYTHON_BIN=python3 \
 
 # Only the service itself. The Piper servers it spawns listen on 5100
 # upwards, but nothing outside this container talks to them.
-EXPOSE 3050
+EXPOSE 4005
 
 CMD ["node", "--import", "tsx/esm", "apps/speech-service/src/main.ts"]

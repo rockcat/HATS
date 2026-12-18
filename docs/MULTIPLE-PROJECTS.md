@@ -6,16 +6,16 @@ Agent Template Library, the Project Server and the Speech Service. Those run
 once, exactly as they do for a single runner.
 
 ```
-  browser :3001 ──> runner (evan)  ──┐
-  browser :3002 ──> runner (paige) ──┼──> Agent Template Library :3010
-  browser :3003 ──> runner (…)     ──┤    Project Server         :3020
-                                     └──> Speech Service         :3050
+  browser :4100 ──> runner (evan)  ──┐
+  browser :4101 ──> runner (paige) ──┼──> Agent Template Library :4001
+  browser :4102 ──> runner (…)     ──┤    Project Server         :4002
+                                     └──> Speech Service         :4005
 ```
 
 ## From the launcher
 
 On an installation made with `install.sh`, every project runs this way. The
-runner manager's page, the **launcher** at port 3001, lists every project
+runner manager's page, the **launcher** at port 4000, lists every project
 with its runner, and starts, stops and opens them; new projects and imports
 are made there too. Each runner is told where the runner manager and the
 auth service are (`RUNNER_MANAGER_URL`, `AUTH_SERVICE_URL`). Then, in a
@@ -26,7 +26,7 @@ runner's dashboard:
   running one opens that runner's dashboard.
 - **A project with no runner has a Launch button**, for admins. The runner
   manager starts a runner for it on the next free port in `RUNNER_PORTS`
-  (3101–3199 by default), following every rule below. It waits for the runner
+  (4100–4199 by default), following every rule below. It waits for the runner
   to report in, then opens it. A stopped runner it started can be launched
   again the same way.
 - **One sign-in works on every runner.** Users, sessions and API keys live in
@@ -82,7 +82,7 @@ the project needs.
 
 | Rule | Why | How |
 |---|---|---|
-| Its own port, the same inside the container as outside | Each runner is a separate dashboard, and Google sign-in returns to `localhost:<the runner's port>`. | `TEAM_RUNNER_PORT: 3002` and `ports: ["3002:3002"]` |
+| Its own port, the same inside the container as outside | Each runner is a separate dashboard, and Google sign-in returns to `localhost:<the runner's port>`. | `TEAM_RUNNER_PORT: 4101` and `ports: ["4101:4101"]` |
 | One fixed project | Two runners on one project would overwrite each other's team state and board. | `TEAM_PROJECT` and `HATS_PROJECT_LOCKED=1` |
 | Its own data folder | Every runner writes logins, Google tokens, the MCP catalogue, telemetry and global scheduled actions. Runners sharing one folder lose each other's changes. | A folder per runner, such as `./runners/paige` |
 | Its project's folder, mounted from the shared data folder | The project's files stay where they are, and nothing is copied. | A second volume onto `/app/runtime_data/projects/<project>` |
@@ -93,8 +93,8 @@ does not open the switcher.
 
 ## From a checkout of this repository
 
-`docker-compose.multi.yml` runs two runners, for `evan` on port 3001 and for
-`paige` on port 3002. Stop the single runner first, since both use port 3001:
+`docker-compose.multi.yml` runs two runners, for `evan` on port 4100 and for
+`paige` on port 4101. Stop the launcher first, since it starts runners on those ports:
 
 ```bash
 docker compose down
@@ -107,7 +107,7 @@ projects are, and the services already running on this machine.
 To add a project, copy one of the runner blocks, then change:
 
 - the service name, such as `runner-rhoda`
-- the port, in both `TEAM_RUNNER_PORT` and `ports`, such as `3003` and `"3003:3003"`
+- the port, in both `TEAM_RUNNER_PORT` and `ports`, such as `4102` and `"4102:4102"`
 - `TEAM_PROJECT`, such as `Rhoda`, matching the project's folder name
 - the project name in both volume paths
 
@@ -133,9 +133,9 @@ x-runner: &runner
 x-runner-env: &runner-env
   NODE_ENV: production
   RUNTIME_DIR: /app/runtime_data
-  AGENT_LIBRARY_URL: http://agent-library:3010
-  PROJECT_SERVER_URL: http://project-server:3020
-  SPEECH_SERVICE_URL: http://speech-service:3050
+  AGENT_LIBRARY_URL: http://agent-library:4001
+  PROJECT_SERVER_URL: http://project-server:4002
+  SPEECH_SERVICE_URL: http://speech-service:4005
   HATS_PROJECT_LOCKED: "1"
 
 services:
@@ -147,8 +147,8 @@ services:
 
   runner-paige:
     <<: *runner
-    ports: ["3002:3002"]
-    environment: { <<: *runner-env, TEAM_RUNNER_PORT: 3002, TEAM_PROJECT: paige }
+    ports: ["4101:4101"]
+    environment: { <<: *runner-env, TEAM_RUNNER_PORT: 4101, TEAM_PROJECT: paige }
     volumes:
       - ./runners/paige:/app/runtime_data
       - ${HATS_DATA:-./data}/projects/paige:/app/runtime_data/projects/paige
@@ -173,7 +173,7 @@ for agents.
 
 - **Google sign-in** returns to `http://localhost:<the runner's port>/api/auth/google/callback`.
   Add each runner's callback to your Google OAuth client's authorised redirect
-  URIs, for example `http://localhost:3002/api/auth/google/callback`. This
+  URIs, for example `http://localhost:4101/api/auth/google/callback`. This
   is why each runner uses the same port inside its container as outside.
 - **Phone pairing** uses `HATS_PUBLIC_URL` when it is set. Set it per runner,
   in its `environment`, so each one's QR code names its own port.

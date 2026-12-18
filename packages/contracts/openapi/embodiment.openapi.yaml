@@ -32,7 +32,7 @@ info:
   license:
     name: SEE LICENSE IN LICENSE.txt
 servers:
-  - url: http://localhost:3001/api/embodiment/v1
+  - url: http://localhost:4100/api/embodiment/v1
     description: Team Runner, mounted alongside the operator dashboard
 
 security:

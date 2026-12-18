@@ -96,7 +96,7 @@ echo.
 echo === Done ===
 echo.
 echo Run the app:  npm start
-echo Web UI at:    http://localhost:3001
+echo Web UI at:    http://localhost:4100
 echo.
 popd
 endlocal

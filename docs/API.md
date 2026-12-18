@@ -19,13 +19,13 @@ For how the services fit together, see [SERVICES.md](SERVICES.md). To browse eve
 ```mermaid
 flowchart LR
   script([Your script or app])
-  subgraph runner [Team Runner :3001]
+  subgraph runner [Team Runner :4100]
     dash["/api/* dashboard API"]
     emb["/api/embodiment/v1 public API"]
     ev["/events live stream"]
   end
-  ps[Project Server :3020<br>/api/v1]
-  lib[Agent Library :3010<br>/api/v1]
+  ps[Project Server :4002<br>/api/v1]
+  lib[Agent Library :4001<br>/api/v1]
   rm[Runner manager<br>/api/v1]
 
   script -- X-API-Key or Bearer --> dash
@@ -38,14 +38,14 @@ flowchart LR
 
 | Service | Default address | Sign-in | Spec |
 | --- | --- | --- | --- |
-| **Team Runner**, dashboard API | `http://localhost:3001/api/…` | Yes | [runner.openapi.yaml](../packages/contracts/openapi/runner.openapi.yaml) |
-| **Team Runner**, Embodiment API | `http://localhost:3001/api/embodiment/v1/…` | Yes | [embodiment.openapi.yaml](../packages/contracts/openapi/embodiment.openapi.yaml) |
-| **Project Server** | `http://localhost:3020/api/v1/…` | No | [project-server.openapi.yaml](../packages/contracts/openapi/project-server.openapi.yaml) |
-| **Agent Library** | `http://localhost:3010/api/v1/…` | No | [agent-library.openapi.yaml](../packages/contracts/openapi/agent-library.openapi.yaml) |
+| **Team Runner**, dashboard API | `http://localhost:4100/api/…` | Yes | [runner.openapi.yaml](../packages/contracts/openapi/runner.openapi.yaml) |
+| **Team Runner**, Embodiment API | `http://localhost:4100/api/embodiment/v1/…` | Yes | [embodiment.openapi.yaml](../packages/contracts/openapi/embodiment.openapi.yaml) |
+| **Project Server** | `http://localhost:4002/api/v1/…` | No | [project-server.openapi.yaml](../packages/contracts/openapi/project-server.openapi.yaml) |
+| **Agent Library** | `http://localhost:4001/api/v1/…` | No | [agent-library.openapi.yaml](../packages/contracts/openapi/agent-library.openapi.yaml) |
 
-A runner run from source is on 3001, as in the examples here. On an installed
-machine, port 3001 is the launcher, and each project's runner has a port of its
-own from 3101, shown beside the project in the launcher: use that port instead.
+A runner run from source is on 4100, as in the examples here. On an installed
+machine, port 4100 is the launcher, and each project's runner has a port of its
+own from 4100, shown beside the project in the launcher: use that port instead.
 The launcher answers sign-in (`/api/auth/…`), project export and import, and
 the runner manager's `/api/v1/runners`.
 
@@ -79,7 +79,7 @@ services. Create a key in the dashboard's Users panel, or with
 [scripts/issue-api-key.mjs](../scripts/issue-api-key.mjs).
 
 ```bash
-curl -H "X-API-Key: $HATS_API_KEY" http://localhost:3001/api/project
+curl -H "X-API-Key: $HATS_API_KEY" http://localhost:4100/api/project
 ```
 
 A key belongs to the runner that issued it. A second runner with its own data
@@ -89,12 +89,12 @@ service (`AUTH_SERVICE_URL`).
 **2. A username and password, swapped for a session token.**
 
 ```bash
-curl -X POST http://localhost:3001/api/auth/login \
+curl -X POST http://localhost:4100/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"…"}'
 # → {"ok":true,"token":"…","user":{…}}
 
-curl -H "Authorization: Bearer <token>" http://localhost:3001/api/project
+curl -H "Authorization: Bearer <token>" http://localhost:4100/api/project
 ```
 
 The login also sets a cookie, which is how the dashboard stays signed in.
@@ -105,7 +105,7 @@ deciding on visits, moving agents, and creating users.
 ## Common tasks
 
 The examples use `$RUNNER` for a runner's address (for example
-`http://localhost:3001`) and `$AUTH` for one of the headers above.
+`http://localhost:4100`) and `$AUTH` for one of the headers above.
 
 ### What is this runner running?
 
@@ -201,7 +201,7 @@ of event types.
 ### Create a team, on the Project Server
 
 ```bash
-PS=http://localhost:3020
+PS=http://localhost:4002
 curl -X POST $PS/api/v1/projects -H "Content-Type: application/json" \
   -d '{"id":"website","name":"Website","goal":"Ship the new pricing page"}'
 curl -X PATCH $PS/api/v1/projects/website -H "Content-Type: application/json" \
@@ -228,7 +228,7 @@ The runner running that project picks up the changes from the Project Server's
 Each API has an OpenAPI document listing every route with its parameters and
 request bodies. There are two ways to read them.
 
-**In the browser:** open `http://localhost:3001/api-docs` while signed in to the
+**In the browser:** open `http://localhost:4100/api-docs` while signed in to the
 dashboard. It is one page for all four APIs; choose one from the menu at the
 top right. Add `?api=project-server`, `embodiment` or `agent-library` to the
 address to open a specific one. For the runner's own API, **Try it out**
@@ -244,8 +244,8 @@ it.
 | --- | --- | --- |
 | Team Runner | [runner.openapi.yaml](../packages/contracts/openapi/runner.openapi.yaml) | `/api/openapi/runner.yaml` |
 | Embodiment | [embodiment.openapi.yaml](../packages/contracts/openapi/embodiment.openapi.yaml) | `/api/openapi/embodiment.yaml` |
-| Project Server | [project-server.openapi.yaml](../packages/contracts/openapi/project-server.openapi.yaml) | `:3020/api/v1/openapi.yaml` |
-| Agent Library | [agent-library.openapi.yaml](../packages/contracts/openapi/agent-library.openapi.yaml) | `:3010/api/v1/openapi.yaml` |
+| Project Server | [project-server.openapi.yaml](../packages/contracts/openapi/project-server.openapi.yaml) | `:4002/api/v1/openapi.yaml` |
+| Agent Library | [agent-library.openapi.yaml](../packages/contracts/openapi/agent-library.openapi.yaml) | `:4001/api/v1/openapi.yaml` |
 
 Any OpenAPI tool can read these, for example to generate a client.
 

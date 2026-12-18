@@ -29,8 +29,8 @@ const NODE_MODULES_DIR = path.resolve(process.cwd(), 'node_modules');
 const config = {
   name: 'Companion',
   version: '1.0.0',
-  port: Number(process.env['COMPANION_PORT'] ?? 3060),
-  teamRunnerUrl: process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:3001',
+  port: Number(process.env['COMPANION_PORT'] ?? 4006),
+  teamRunnerUrl: process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:4100',
   /**
    * Which agent this is. Leave it unset and the page asks once, then
    * remembers — the point of the app is that it is one agent, not a roster.

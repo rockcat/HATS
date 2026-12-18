@@ -18,10 +18,10 @@ function createWindow() {
   });
 
   if (isDev) {
-    win.loadURL(`http://localhost:${process.env.HATS_PORT ?? 3001}`);
+    win.loadURL(`http://localhost:${process.env.HATS_PORT ?? 4100}`);
     win.webContents.openDevTools();
   } else {
-    win.loadURL(`http://localhost:${process.env.HATS_PORT ?? 3001}`);
+    win.loadURL(`http://localhost:${process.env.HATS_PORT ?? 4100}`);
   }
 }
 

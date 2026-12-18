@@ -114,14 +114,14 @@ HATS is a **runner** for each team, and a set of shared **services**.
 ```mermaid
 flowchart LR
   subgraph Services["Shared services"]
-    LIB["Agent Template Library :3010<br/>reusable agents"]
-    PS["Project Server :3020<br/>projects, teams, visits"]
-    DES["Project Designer :3030<br/>compose a team"]
-    RM["Runner manager :3080<br/>finds and starts runners"]
-    AUTH["Auth :3090<br/>one sign-in"]
-    SP["Speech :3050<br/>voices"]
+    LIB["Agent Template Library :4001<br/>reusable agents"]
+    PS["Project Server :4002<br/>projects, teams, visits"]
+    DES["Project Designer :4003<br/>compose a team"]
+    RM["Runner manager :4000<br/>finds and starts runners"]
+    AUTH["Auth :4009<br/>one sign-in"]
+    SP["Speech :4005<br/>voices"]
   end
-  R1["Runner: Website team :3001<br/>agents, board, meetings, dashboard"]
+  R1["Runner: Website team :4100<br/>agents, board, meetings, dashboard"]
   R2["Runner: Insights team"]
   R1 <--> PS
   R2 <--> PS
@@ -133,7 +133,7 @@ flowchart LR
   R1 <-. visit .-> R2
 ```
 
-- **The Team Runner** holds one team: its agents, board, meetings, chat and tools. It serves the dashboard on port 3001.
+- **The Team Runner** holds one team: its agents, board, meetings, chat and tools. It serves the dashboard on port 4100.
 - **The Agent Template Library** holds reusable agents. A team takes a copy and can tailor it.
 - **The Project Server** holds each project's definition: its goal, its team, the tools it shares, and visits between teams.
 - **The Project Designer** is where you put a team together.
@@ -163,7 +163,7 @@ npm run services         # the Agent Template Library, Project Server and the re
 npm run dev              # the team runner, in another terminal
 ```
 
-Open the dashboard at <http://localhost:3001>. To try the runner on its own, `npm run start:standalone` needs no services.
+Open the dashboard at <http://localhost:4100>. To try the runner on its own, `npm run start:standalone` needs no services.
 
 The [full guide](docs/README.md) covers voices, avatars, lip sync and MCP servers. To install on a server from published Docker images, see [deploy/](deploy/README.md). To run several teams at once, see [MULTIPLE-PROJECTS.md](docs/MULTIPLE-PROJECTS.md).
 

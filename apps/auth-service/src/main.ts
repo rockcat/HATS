@@ -23,7 +23,7 @@ import { ensureFirstAdmin } from '@hats/auth/first-admin';
 const config = {
   name: 'AuthService',
   version: '1.0.0',
-  port: Number(process.env['AUTH_SERVICE_PORT'] ?? 3090),
+  port: Number(process.env['AUTH_SERVICE_PORT'] ?? 4009),
 } as const;
 
 async function main(): Promise<void> {

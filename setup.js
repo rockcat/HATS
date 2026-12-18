@@ -337,7 +337,7 @@ ${c.bold}╔══════════════════════�
 ╚══════════════════════════════════════════╝${c.reset}
 
   Start HATS:    ${c.bold}npm start${c.reset}
-  Then open:     ${c.cyan}http://localhost:3001${c.reset}
+  Then open:     ${c.cyan}http://localhost:4100${c.reset}
 
   You can enable, disable, and configure all MCP services in
   the app's ${c.bold}MCP${c.reset} panel — no restart needed.

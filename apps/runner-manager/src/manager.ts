@@ -91,7 +91,7 @@ export class RunnerManager {
     }
     const others = runners.filter((r) => r !== existing);
     const used = others.map((r) => r.port);
-    const port = preferredPort !== undefined && !used.includes(preferredPort)
+    const port = preferredPort !== undefined && this.inRange(preferredPort) && !used.includes(preferredPort)
       ? preferredPort
       : freePort(used, this.o.ports.from, this.o.ports.to);
     if (port === null) throw new LaunchError(503, `No free port between ${this.o.ports.from} and ${this.o.ports.to}.`);
@@ -133,23 +133,33 @@ export class RunnerManager {
   /**
    * Run once as the manager starts. Every runner left running on an older
    * image is replaced by one on the current image, on the same port, so
-   * pulling a new version updates every project. And on an installation
+   * pulling a new version updates every project. One on a port outside
+   * RUNNER_PORTS, as after the range changes, moves into it. And on an installation
    * that had a single main runner, the project it last had open is started if
    * it has no runner of its own yet, so the team carries on by itself.
    *
    * Returns what was done, for the log. Nothing here stops the manager
    * starting: a runner that fails is left for someone to start by hand.
    */
+  private inRange(port: number): boolean {
+    return port >= this.o.ports.from && port <= this.o.ports.to;
+  }
+
   async atStartup(): Promise<string[]> {
     const done: string[] = [];
     const containers = await this.o.docker.runners();
     const current = await this.o.docker.imageId(this.o.image).catch(() => null);
     for (const c of containers) {
-      if (!current || !c.running || !c.image || c.image === current) continue;
+      if (!c.running) continue;
+      const oldImage = Boolean(current && c.image && c.image !== current);
+      const moved = !this.inRange(c.port);
+      if (!oldImage && !moved) continue;
       try {
         await this.remove(c.project);
-        await this.launch(c.project, c.port);
-        done.push(`replaced ${c.project}'s runner with one on the current image`);
+        const r = await this.launch(c.project, c.port);
+        done.push(moved
+          ? `moved ${c.project}'s runner from port ${c.port} to ${r.port}, in RUNNER_PORTS`
+          : `replaced ${c.project}'s runner with one on the current image`);
       } catch (err) {
         done.push(`could not replace ${c.project}'s runner: ${(err as Error).message}`);
       }

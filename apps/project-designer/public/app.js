@@ -227,7 +227,7 @@ async function deleteProject() {
 function openRunner() {
   if (!state.current) return;
   if (state.dirty && !confirm('This project has unsaved changes, which its runner will not see until they are saved. Open it anyway?')) return;
-  const dashboard = state.dashboardUrl ?? `${location.protocol}//${location.hostname}:3001`;
+  const dashboard = state.dashboardUrl ?? `${location.protocol}//${location.hostname}:4000`;
   window.open(`${dashboard}/?open=${encodeURIComponent(state.current.id)}`, '_blank', 'noopener');
 }
 

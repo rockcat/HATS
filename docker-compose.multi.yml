@@ -26,7 +26,7 @@ x-runner: &runner
     - "host.docker.internal:host-gateway"
   healthcheck:
     # Any reply under 500 is alive: /api/ needs a login, so a 401 is fine.
-    test: ["CMD", "node", "-e", "fetch('http://localhost:' + (process.env.TEAM_RUNNER_PORT || 3001) + '/api/state').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
+    test: ["CMD", "node", "-e", "fetch('http://localhost:' + (process.env.TEAM_RUNNER_PORT || 4100) + '/api/state').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
     interval: 30s
     timeout: 5s
     retries: 3
@@ -40,18 +40,18 @@ x-runner-env: &runner-env
   # "Open folder" shows the project's path in the shared data folder.
   HATS_HOST_DATA: ${HATS_DATA:-./runtime_data}
   OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
-  SPEECH_SERVICE_URL: ${DOCKER_SPEECH_SERVICE_URL:-http://host.docker.internal:3050}
-  AGENT_LIBRARY_URL: ${DOCKER_AGENT_LIBRARY_URL:-http://host.docker.internal:3010}
-  PROJECT_SERVER_URL: ${DOCKER_PROJECT_SERVER_URL:-http://host.docker.internal:3020}
+  SPEECH_SERVICE_URL: ${DOCKER_SPEECH_SERVICE_URL:-http://host.docker.internal:4005}
+  AGENT_LIBRARY_URL: ${DOCKER_AGENT_LIBRARY_URL:-http://host.docker.internal:4001}
+  PROJECT_SERVER_URL: ${DOCKER_PROJECT_SERVER_URL:-http://host.docker.internal:4002}
   HATS_ENV_LOCKED: RUNTIME_DIR,OLLAMA_BASE_URL,SPEECH_SERVICE_URL,AGENT_LIBRARY_URL,PROJECT_SERVER_URL,TEAM_PROJECT,HATS_PROJECT_LOCKED
 
 services:
   runner-evan:
     <<: *runner
-    ports: ["3001:3001"]
+    ports: ["4100:4100"]
     environment:
       <<: *runner-env
-      TEAM_RUNNER_PORT: 3001
+      TEAM_RUNNER_PORT: 4100
       TEAM_PROJECT: evan
     volumes:
       - ${HATS_RUNNERS:-./runners}/evan:/app/runtime_data
@@ -59,10 +59,10 @@ services:
 
   runner-paige:
     <<: *runner
-    ports: ["3002:3002"]
+    ports: ["4101:4101"]
     environment:
       <<: *runner-env
-      TEAM_RUNNER_PORT: 3002
+      TEAM_RUNNER_PORT: 4101
       TEAM_PROJECT: paige
     volumes:
       - ${HATS_RUNNERS:-./runners}/paige:/app/runtime_data

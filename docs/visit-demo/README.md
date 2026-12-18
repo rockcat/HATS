@@ -89,9 +89,9 @@ stateDiagram-v2
 
 ### What you need
 
-- **The shared services, running:** the Project Server (`:3020`), the runner manager (`:3080`), the Agent Template Library (`:3010`) and the Speech Service. These are the same ones a normal HATS install uses. Without the runner manager, agents aren't given `discover_teams` or `request_visit`, so they can't ask to visit.
+- **The shared services, running:** the Project Server (`:4002`), the runner manager (`:4000`), the Agent Template Library (`:4001`) and the Speech Service. These are the same ones a normal HATS install uses. Without the runner manager, agents aren't given `discover_teams` or `request_visit`, so they can't ask to visit.
 - **A `.env` with an API key for the agents' model.** The agents use `ANTHROPIC_MODEL` unless you set `DEMO_PROVIDER` and `DEMO_MODEL`.
-- **One runner per team,** because each runner holds one project. The compose file in this folder starts both: Website on **:3071** and Insights on **:3072**. They don't clash with the usual runner on :3001. See [MULTIPLE-PROJECTS.md](../MULTIPLE-PROJECTS.md) for how several runners share one installation.
+- **One runner per team,** because each runner holds one project. The compose file in this folder starts both: Website on **:3071** and Insights on **:3072**. They don't clash with the usual runners from :4100. See [MULTIPLE-PROJECTS.md](../MULTIPLE-PROJECTS.md) for how several runners share one installation.
 
 ### 1. Create the teams
 
@@ -192,15 +192,15 @@ The two runners don't have to be on the same computer. Runners never talk to eac
 
 **Setup:**
 
-1. **Choose one machine for the shared services:** the Project Server (:3020), the runner manager (:3080), the Agent Template Library (:3010) and the Speech Service (:3050). It can be a machine of its own, or one of the runner machines.
+1. **Choose one machine for the shared services:** the Project Server (:4002), the runner manager (:4000), the Agent Template Library (:4001) and the Speech Service (:4005). It can be a machine of its own, or one of the runner machines.
 2. **Open those ports to the other machines.** On Windows, allow incoming connections on them in the firewall.
 3. **Point every other machine's runner at it.** With Docker, put these in that machine's `.env`. Compose passes them to the runner as `PROJECT_SERVER_URL` and so on.
 
    ```ini
-   DOCKER_PROJECT_SERVER_URL=http://192.168.1.10:3020
-   DOCKER_RUNNER_MANAGER_URL=http://192.168.1.10:3080
-   DOCKER_AGENT_LIBRARY_URL=http://192.168.1.10:3010
-   DOCKER_SPEECH_SERVICE_URL=http://192.168.1.10:3050
+   DOCKER_PROJECT_SERVER_URL=http://192.168.1.10:4002
+   DOCKER_RUNNER_MANAGER_URL=http://192.168.1.10:4000
+   DOCKER_AGENT_LIBRARY_URL=http://192.168.1.10:4001
+   DOCKER_SPEECH_SERVICE_URL=http://192.168.1.10:4005
    ```
 
 4. **Run each team's runner on the machine where its files should live.** In the diagram, the sales file stays on machine B. Only Wren's result crosses the network.
@@ -208,7 +208,7 @@ The two runners don't have to be on the same computer. Runners never talk to eac
 **Limits and cautions:**
 
 - **One Project Server only.** Visits work only between teams on the same Project Server. Two installations, each with its own Project Server, can't visit each other. `"*"` in `visitTo` or `hostFrom` means any team on that Project Server.
-- **The Project Server doesn't ask anyone to sign in.** Anyone who can reach port 3020 can read and change projects and approve visits. Use it on a network you trust, or limit port 3020 to your runner machines' addresses.
+- **The Project Server doesn't ask anyone to sign in.** Anyone who can reach port 4002 can read and change projects and approve visits. Use it on a network you trust, or limit port 4002 to your runner machines' addresses.
 
 ## Files in this folder
 

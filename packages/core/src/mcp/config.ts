@@ -21,7 +21,7 @@ export interface MCPServerConfigStdio {
 
 export interface MCPServerConfigSSE {
   transport: 'sse';
-  url: string;           // e.g. 'http://localhost:3001/sse'
+  url: string;           // e.g. 'http://localhost:4100/sse'
 }
 
 export interface MCPServerConfigHTTP {

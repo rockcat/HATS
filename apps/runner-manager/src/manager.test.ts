@@ -37,21 +37,21 @@ function managerWith(
   return new RunnerManager({
     ...(activeProject && { activeProject }),
     docker, registry, selfId: 'self', dataDir, image: 'hats-runner:test',
-    ports: { from: 3101, to: 3103 }, envFile,
-    overrides: { AGENT_LIBRARY_URL: 'http://agent-library:3010' },
+    ports: { from: 4100, to: 4102 }, envFile,
+    overrides: { AGENT_LIBRARY_URL: 'http://agent-library:4001' },
     listProjects: async () => [{ id: 'paige', name: 'Paige' }, { id: 'rhoda', name: 'Rhoda' }],
   });
 }
 
 describe('launching a runner', () => {
   it('starts one container on the first free port, with its folders made', async () => {
-    const docker = fakeDocker([{ id: 'c', project: 'paige', port: 3101, running: true }]);
+    const docker = fakeDocker([{ id: 'c', project: 'paige', port: 4100, running: true }]);
     const envFile = path.join(dataDir, '.env');
     await writeFile(envFile, 'ANTHROPIC_API_KEY=k\n');
 
     const runner = await managerWith(docker, new Registry(), envFile).launch('rhoda');
 
-    expect(runner).toMatchObject({ project: 'rhoda', port: 3102, status: 'starting', managed: true });
+    expect(runner).toMatchObject({ project: 'rhoda', port: 4101, status: 'starting', managed: true });
     expect(docker.created).toHaveLength(1);
     expect(docker.created[0]?.name).toBe('hats-runner-rhoda');
     expect((docker.created[0]?.spec as { Env: string[] }).Env).toContain('ANTHROPIC_API_KEY=k');
@@ -68,8 +68,8 @@ describe('launching a runner', () => {
   });
 
   it('replaces a stopped runner it started, but not one it did not that has gone quiet', async () => {
-    const docker = fakeDocker([{ id: 'old', project: 'rhoda', port: 3101, running: false }]);
-    expect(await managerWith(docker).launch('rhoda')).toMatchObject({ port: 3101, status: 'starting' });
+    const docker = fakeDocker([{ id: 'old', project: 'rhoda', port: 4100, running: false }]);
+    expect(await managerWith(docker).launch('rhoda')).toMatchObject({ port: 4100, status: 'starting' });
     expect(docker.removed).toEqual(['old']);
 
     let now = 0;
@@ -80,7 +80,7 @@ describe('launching a runner', () => {
   });
 
   it('says so when every port is taken', async () => {
-    const docker = fakeDocker([3101, 3102, 3103].map((port) => ({ id: `c${port}`, project: `p${port}`, port, running: true })));
+    const docker = fakeDocker([4100, 4101, 4102].map((port) => ({ id: `c${port}`, project: `p${port}`, port, running: true })));
     await expect(managerWith(docker).launch('rhoda')).rejects.toMatchObject({ status: 503 });
   });
 
@@ -101,7 +101,7 @@ describe('the project list', () => {
 
 describe('removing a runner', () => {
   it('removes only a container it started', async () => {
-    const docker = fakeDocker([{ id: 'c1', project: 'paige', port: 3101, running: true }]);
+    const docker = fakeDocker([{ id: 'c1', project: 'paige', port: 4100, running: true }]);
     await managerWith(docker).remove('Paige');
     expect(docker.removed).toEqual(['c1']);
     await expect(managerWith(docker).remove('evan')).rejects.toMatchObject({ status: 404 });
@@ -122,9 +122,9 @@ describe('stopping a runner', () => {
   }
 
   it('stops a container it started, and shows it stopped', async () => {
-    const docker = recordingDocker([{ id: 'c1', project: 'paige', port: 3101, running: true }]);
+    const docker = recordingDocker([{ id: 'c1', project: 'paige', port: 4100, running: true }]);
     const registry = new Registry();
-    registry.heartbeat({ project: 'paige', port: 3101 });
+    registry.heartbeat({ project: 'paige', port: 4100 });
     await managerWith(docker, registry).stop('Paige');
     expect(docker.stopped).toEqual(['c1']);
     expect((await managerWith(docker, registry).runners())[0]?.status).toBe('stopped');
@@ -162,26 +162,34 @@ describe('stopping a runner', () => {
 describe('when the manager starts', () => {
   it('replaces runners left on an older image, on the ports they had', async () => {
     const docker = fakeDocker([
-      { id: 'old', project: 'paige', port: 3102, running: true, image: 'sha256:old' },
-      { id: 'cur', project: 'rhoda', port: 3101, running: true, image: 'sha256:new' },
-      { id: 'off', project: 'evan', port: 3103, running: false, image: 'sha256:old' },
+      { id: 'old', project: 'paige', port: 4101, running: true, image: 'sha256:old' },
+      { id: 'cur', project: 'rhoda', port: 4100, running: true, image: 'sha256:new' },
+      { id: 'off', project: 'evan', port: 4102, running: false, image: 'sha256:old' },
     ]);
     const done = await managerWith(docker).atStartup();
     expect(docker.removed).toEqual(['old']);
     expect(docker.created.map((c) => c.name)).toEqual(['hats-runner-paige']);
-    expect((docker.created[0]?.spec as { Labels: Record<string, string> }).Labels['hats.runner.port']).toBe('3102');
+    expect((docker.created[0]?.spec as { Labels: Record<string, string> }).Labels['hats.runner.port']).toBe('4101');
     expect(done).toEqual(["replaced paige's runner with one on the current image"]);
   });
 
+  it('moves a runner on a port outside the range into it', async () => {
+    const docker = fakeDocker([{ id: 'old', project: 'paige', port: 3102, running: true, image: 'sha256:new' }]);
+    const done = await managerWith(docker).atStartup();
+    expect(docker.removed).toEqual(['old']);
+    expect((docker.created[0]?.spec as { Labels: Record<string, string> }).Labels['hats.runner.port']).toBe('4100');
+    expect(done).toEqual(["moved paige's runner from port 3102 to 4100, in RUNNER_PORTS"]);
+  });
+
   it('starts the project last open when it has no runner, as after the main runner is retired', async () => {
-    const docker = fakeDocker([{ id: 'p', project: 'precis', port: 3101, running: true, image: 'sha256:new' }]);
+    const docker = fakeDocker([{ id: 'p', project: 'precis', port: 4100, running: true, image: 'sha256:new' }]);
     const done = await managerWith(docker, new Registry(), null, async () => 'paige').atStartup();
     expect(docker.created.map((c) => c.name)).toEqual(['hats-runner-paige']);
     expect(done[0]).toMatch(/^started paige/);
   });
 
   it('leaves the project last open alone when its runner was stopped on purpose', async () => {
-    const docker = fakeDocker([{ id: 'p', project: 'paige', port: 3101, running: false, image: 'sha256:new' }]);
+    const docker = fakeDocker([{ id: 'p', project: 'paige', port: 4100, running: false, image: 'sha256:new' }]);
     expect(await managerWith(docker, new Registry(), null, async () => 'paige').atStartup()).toEqual([]);
     expect(docker.created).toEqual([]);
   });

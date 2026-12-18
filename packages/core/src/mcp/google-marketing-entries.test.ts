@@ -22,8 +22,8 @@ describe('Google Analytics in the catalogue', () => {
   it('finds the server at ANALYTICS_MCP_URL, or on this machine by default', () => {
     const config = entry('google-analytics')?.config;
     const url = config?.transport === 'http' ? config.url : '';
-    expect(interpolate(url, {})).toBe('http://localhost:3075/mcp');
-    expect(interpolate(url, { ANALYTICS_MCP_URL: 'http://analytics-mcp:3075/mcp' })).toBe('http://analytics-mcp:3075/mcp');
+    expect(interpolate(url, {})).toBe('http://localhost:4008/mcp');
+    expect(interpolate(url, { ANALYTICS_MCP_URL: 'http://analytics-mcp:4008/mcp' })).toBe('http://analytics-mcp:4008/mcp');
   });
 
   it('matches the shipped catalogue', () => {

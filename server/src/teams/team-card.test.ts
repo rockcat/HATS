@@ -16,7 +16,7 @@ describe('buildTeamCard', () => {
       members: [member('Ann', ['white'], 'reconciliation'), member('Bo', ['black', 'red'])],
       describeServer: (name) => (name === 'postgres' ? 'Query the billing database.' : undefined),
       env: { ANTHROPIC_API_KEY: 'k' },
-      dashboard: 'http://billing.local:3101',
+      dashboard: 'http://billing.local:4100',
     });
 
     expect(card).toEqual({
@@ -30,7 +30,7 @@ describe('buildTeamCard', () => {
       hosting: true,
       approval: 'auto',
       visits: { visitTo: ['research'], hostFrom: ['*'] },
-      dashboard: 'http://billing.local:3101',
+      dashboard: 'http://billing.local:4100',
     });
   });
 

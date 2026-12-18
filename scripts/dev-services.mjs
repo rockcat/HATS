@@ -24,13 +24,13 @@ const ENV_FILE = path.join(REPO_ROOT, '.env');
 const ENV_ARGS = existsSync(ENV_FILE) ? [`--env-file=${ENV_FILE}`] : [];
 
 const SERVICES = {
-  library:   { label: 'library  ', script: 'apps/agent-library/src/main.ts',    port: 3010, colour: '\x1b[36m' },
-  projects:  { label: 'projects ', script: 'apps/project-server/src/main.ts',   port: 3020, colour: '\x1b[35m' },
-  designer:  { label: 'designer ', script: 'apps/project-designer/src/main.ts', port: 3030, colour: '\x1b[33m' },
-  embodiment:{ label: 'embodied ', script: 'apps/embodiment-test/src/main.ts',  port: 3040, colour: '\x1b[32m' },
-  speech:    { label: 'speech   ', script: 'apps/speech-service/src/main.ts',   port: 3050, colour: '\x1b[31m' },
-  companion: { label: 'companion', script: 'apps/companion/src/main.ts',        port: 3060, colour: '\x1b[95m' },
-  project:   { label: 'project  ', script: 'apps/project-view/src/main.ts',     port: 3070, colour: '\x1b[96m' },
+  library:   { label: 'library  ', script: 'apps/agent-library/src/main.ts',    port: 4001, colour: '\x1b[36m' },
+  projects:  { label: 'projects ', script: 'apps/project-server/src/main.ts',   port: 4002, colour: '\x1b[35m' },
+  designer:  { label: 'designer ', script: 'apps/project-designer/src/main.ts', port: 4003, colour: '\x1b[33m' },
+  embodiment:{ label: 'embodied ', script: 'apps/embodiment-test/src/main.ts',  port: 4004, colour: '\x1b[32m' },
+  speech:    { label: 'speech   ', script: 'apps/speech-service/src/main.ts',   port: 4005, colour: '\x1b[31m' },
+  companion: { label: 'companion', script: 'apps/companion/src/main.ts',        port: 4006, colour: '\x1b[95m' },
+  project:   { label: 'project  ', script: 'apps/project-view/src/main.ts',     port: 4007, colour: '\x1b[96m' },
 };
 
 // The runner is not in that list: it is started on its own, from source or as

@@ -18,7 +18,7 @@ const auth: Authenticator = {
 let running: RunningService | null = null;
 afterEach(async () => { await running?.stop(); running = null; });
 
-async function serve(launch: (project: string) => Promise<unknown> = async (project) => ({ project, port: 3101, status: 'starting', managed: true })) {
+async function serve(launch: (project: string) => Promise<unknown> = async (project) => ({ project, port: 4100, status: 'starting', managed: true })) {
   const registry = new Registry();
   const manager = {
     overview: async () => registry.list([]).map((r) => ({ id: r.project, name: r.project, runner: r })),
@@ -58,7 +58,7 @@ describe('the runner manager API', () => {
   });
 
   it('passes on why a launch was refused', async () => {
-    const base = await serve(async () => { throw new LaunchError(409, 'rhoda already has a runner, on port 3101.'); });
+    const base = await serve(async () => { throw new LaunchError(409, 'rhoda already has a runner, on port 4100.'); });
     const res = await fetch(base, as('admin', { method: 'POST', body: JSON.stringify({ project: 'rhoda' }) }));
     expect(res.status).toBe(409);
     expect(JSON.stringify(await res.json())).toContain('already has a runner');
@@ -81,7 +81,7 @@ describe('finding a team to visit', () => {
   it('finds the teams an agent could visit from the cards runners report', async () => {
     const base = await serve();
     await beat(base, 'ops', 3001, card('ops', { visitTo: ['*'], hostFrom: [] }));
-    await beat(base, 'billing', 3101, card('billing', { visitTo: [], hostFrom: ['ops'] }, { tags: ['invoices'] }));
+    await beat(base, 'billing', 4100, card('billing', { visitTo: [], hostFrom: ['ops'] }, { tags: ['invoices'] }));
 
     const teams = base.replace('/runners', '/teams');
     const res = await fetch(`${teams}?from=ops&intent=${encodeURIComponent('invoices for a customer')}`);
@@ -94,7 +94,7 @@ describe('finding a team to visit', () => {
   it('ignores a card a runner sends for a team other than its own', async () => {
     const base = await serve();
     await beat(base, 'ops', 3001, card('ops', { visitTo: ['*'], hostFrom: [] }));
-    await beat(base, 'billing', 3101, card('payroll', { visitTo: [], hostFrom: ['*'] }));
+    await beat(base, 'billing', 4100, card('payroll', { visitTo: [], hostFrom: ['*'] }));
     const found = await (await fetch(`${base.replace('/runners', '/teams')}?from=ops`)).json() as { teams: unknown[] };
     expect(found.teams).toEqual([]);
   });

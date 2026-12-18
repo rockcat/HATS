@@ -651,7 +651,7 @@ bash scripts/setup.sh</pre></div>
           <div class="step-num">4</div>
           <div class="step-body">
             <strong>Open the UI</strong>
-            <p style="font-size:13.5px;color:var(--muted);margin-bottom:0">Navigate to <code>http://localhost:3001</code></p>
+            <p style="font-size:13.5px;color:var(--muted);margin-bottom:0">Navigate to <code>http://localhost:4100</code></p>
           </div>
         </div>
       </div>
@@ -1018,11 +1018,11 @@ journalctl -u hats -f     <span class="cmt"># follow logs</span></pre>
       </div>
 
       <h3>Port and reverse proxy</h3>
-      <p>The server listens on port <code>3001</code> by default. For HTTPS, place nginx or Caddy in front:</p>
+      <p>The server listens on port <code>4100</code> by default. For HTTPS, place nginx or Caddy in front:</p>
       <div class="code-wrap">
         <div class="code-label"><span class="code-lang">nginx</span></div>
         <pre>location / {
-    proxy_pass         http://localhost:3001;
+    proxy_pass         http://localhost:4100;
     proxy_http_version 1.1;
     proxy_set_header   Upgrade $http_upgrade;
     proxy_set_header   Connection "upgrade"; <span class="cmt"># WebSocket</span>
@@ -1109,7 +1109,7 @@ journalctl -u hats -f     <span class="cmt"># follow logs</span></pre>
 <span class="cmt"># The volume must contain at minimum: avatars/, config/, data/</span>
 <span class="kw">VOLUME</span> ["/app/runtime_data"]
 
-<span class="kw">EXPOSE</span> 3001
+<span class="kw">EXPOSE</span> 4100
 <span class="cmt"># Piper TTS servers (one per voice model, starting at PIPER_SERVER_PORT_START)</span>
 <span class="kw">EXPOSE</span> 5100-5120
 
@@ -1125,7 +1125,7 @@ journalctl -u hats -f     <span class="cmt"># follow logs</span></pre>
 
 docker run -d \
   --name hats \
-  -p 3001:3001 \
+  -p 4100:4100 \
   -p 5100-5120:5100-5120 \
   -v $(pwd)/runtime_data:/app/runtime_data \
   --env-file .env \
@@ -1150,7 +1150,7 @@ docker run -d \
     image: hats:latest
     restart: unless-stopped
     ports:
-      - "3001:3001"
+      - "4100:4100"
       <span class="cmt"># Piper TTS HTTP servers — one per loaded voice model</span>
       - "5100-5120:5100-5120"
     volumes:
@@ -1164,7 +1164,7 @@ docker run -d \
       RUNTIME_DIR: /app/runtime_data
       PIPER_VOICES_DIR: /app/runtime_data/piper_voices
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3001/api/state"]
+      test: ["CMD", "curl", "-f", "http://localhost:4100/api/state"]
       interval: 30s
       timeout: 5s
       retries: 3

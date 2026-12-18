@@ -28,10 +28,10 @@ the Project Designer shows drift.
 
 | Service | Document | Default |
 | --- | --- | --- |
-| Agent Template Library | `openapi/agent-library.openapi.yaml` | `http://localhost:3010` |
-| Project Server | `openapi/project-server.openapi.yaml` | `http://localhost:3020` |
-| Embodiment API | `openapi/embodiment.openapi.yaml` | `http://localhost:3001/api/embodiment/v1` |
-| Team Runner (dashboard) | `openapi/runner.openapi.yaml` | `http://localhost:3001/api` |
+| Agent Template Library | `openapi/agent-library.openapi.yaml` | `http://localhost:4001` |
+| Project Server | `openapi/project-server.openapi.yaml` | `http://localhost:4002` |
+| Embodiment API | `openapi/embodiment.openapi.yaml` | `http://localhost:4100/api/embodiment/v1` |
+| Team Runner (dashboard) | `openapi/runner.openapi.yaml` | `http://localhost:4100/api` |
 
 Each service serves its own spec live at `<base>/openapi.yaml` (and
 `/openapi.json`), and every schema at `<base>/schemas/{name}`. Point a code

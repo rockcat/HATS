@@ -148,14 +148,14 @@ if ($NoStart) { Show-Password; Write-Host "`nInstalled. Start it with: docker co
 
 Step 'Starting'
 # --remove-orphans retires what an older installation ran and this one does
-# not, such as its single runner, which would keep port 3001 from the launcher.
+# not, such as its single runner.
 docker compose -f $compose up -d --remove-orphans
 if ($LASTEXITCODE -ne 0) { Fail 'Could not start the containers.' }
 
 Write-Host 'Waiting for the launcher...'
 $up = $false
 for ($i = 0; $i -lt 60 -and -not $up; $i++) {
-  try { Invoke-WebRequest 'http://localhost:3001/api/v1/health' -UseBasicParsing -TimeoutSec 3 | Out-Null; $up = $true }
+  try { Invoke-WebRequest 'http://localhost:4000/api/v1/health' -UseBasicParsing -TimeoutSec 3 | Out-Null; $up = $true }
   catch { Start-Sleep 3 }
 }
 if (-not $up) { Fail "The launcher has not answered after 3 minutes. See: docker compose -f $compose logs runner-manager" }
@@ -164,10 +164,10 @@ Write-Host @"
 
 HATS is running.
 
-  Launcher           http://localhost:3001
-  Agent Template Library      http://localhost:3010
-  Project Designer   http://localhost:3030
-  Project View       http://localhost:3070
+  Launcher           http://localhost:4000
+  Agent Template Library      http://localhost:4001
+  Project Designer   http://localhost:4003
+  Project View       http://localhost:4007
 
 The launcher lists every project. Each runs on a runner of its own: start
 one there and open it. Create a project there too, or import one exported

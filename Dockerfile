@@ -139,8 +139,8 @@ VOLUME ["/app/runtime_data"]
 # Speech, the Agent Library and the Project Server are separate services — see
 # the *_URL settings in docker-compose.yml. The runner only talks to them, and
 # falls back to local files when the library or project server is not there.
-EXPOSE 3001
-# The same image runs the runner manager, whose launcher compose publishes on 3001:
+EXPOSE 4100
+# The same image runs the runner manager, whose launcher compose publishes on 4100:
 #   node server/dist/apps/runner-manager/src/main.js
 
 # Headless: no terminal is attached, so no chat CLI — it would read EOF and exit.

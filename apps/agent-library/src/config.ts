@@ -11,7 +11,7 @@ const PROJECTS_ROOT = process.env['PROJECTS_ROOT']
 export const config = {
   name: 'AgentLibrary',
   version: '1.0.0',
-  port: Number(process.env['AGENT_LIBRARY_PORT'] ?? 3010),
+  port: Number(process.env['AGENT_LIBRARY_PORT'] ?? 4001),
   /** One JSON file per template. */
   templatesDir: path.resolve(
     process.env['AGENT_LIBRARY_DIR'] ?? runtimeDir('agent-library', 'templates'),
@@ -38,5 +38,5 @@ export const config = {
    * Speech Service, used only to *hear* a voice. Listing them needs nothing but
    * the model files, so the editor's dropdowns work with this absent.
    */
-  speechServiceUrl: process.env['SPEECH_SERVICE_URL'] ?? 'http://localhost:3050',
+  speechServiceUrl: process.env['SPEECH_SERVICE_URL'] ?? 'http://localhost:4005',
 } as const;

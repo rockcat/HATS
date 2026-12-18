@@ -25,9 +25,9 @@ const NODE_MODULES_DIR = path.resolve(process.cwd(), 'node_modules');
 const config = {
   name: 'EmbodimentTest',
   version: '1.0.0',
-  port: Number(process.env['EMBODIMENT_TEST_PORT'] ?? 3040),
-  teamRunnerUrl: process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:3001',
-  agentLibraryUrl: process.env['AGENT_LIBRARY_URL'] ?? 'http://localhost:3010',
+  port: Number(process.env['EMBODIMENT_TEST_PORT'] ?? 4004),
+  teamRunnerUrl: process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:4100',
+  agentLibraryUrl: process.env['AGENT_LIBRARY_URL'] ?? 'http://localhost:4001',
   /**
    * The Team Runner authenticates /api/*, so the harness needs a credential.
    * Create an API key in the dashboard's Users tab and set HATS_API_KEY. It is

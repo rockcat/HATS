@@ -13,7 +13,7 @@ info:
   license:
     name: SEE LICENSE IN LICENSE.txt
 servers:
-  - url: http://localhost:3020
+  - url: http://localhost:4002
     description: Local Project Server
 
 tags:

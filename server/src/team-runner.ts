@@ -7,8 +7,8 @@
  * The runner no longer owns agent definitions or project definitions. It reads
  * them from two services and writes runtime changes back:
  *
- *   Agent Library  (AGENT_LIBRARY_URL,  default http://localhost:3010)
- *   Project Server (PROJECT_SERVER_URL, default http://localhost:3020)
+ *   Agent Library  (AGENT_LIBRARY_URL,  default http://localhost:4001)
+ *   Project Server (PROJECT_SERVER_URL, default http://localhost:4002)
  *
  * Either can be absent. With `--standalone` — or when a service is simply not
  * running — the runner falls back to the local project folder and a local
@@ -110,8 +110,8 @@ const LOCAL_FALLBACK_PROJECT = (() => {
   return process.env['TEAM_PROJECT'] ?? 'default';
 })();
 
-const AGENT_LIBRARY_URL  = STANDALONE ? null : (process.env['AGENT_LIBRARY_URL']  ?? 'http://localhost:3010');
-const PROJECT_SERVER_URL = STANDALONE ? null : (process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:3020');
+const AGENT_LIBRARY_URL  = STANDALONE ? null : (process.env['AGENT_LIBRARY_URL']  ?? 'http://localhost:4001');
+const PROJECT_SERVER_URL = STANDALONE ? null : (process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:4002');
 // Unlike the two above, no default: a runner shares sign-in, and reports in to
 // a runner manager, only when told where they are.
 const AUTH_SERVICE_URL   = STANDALONE ? null : (process.env['AUTH_SERVICE_URL'] || null);
@@ -316,7 +316,7 @@ async function main() {
   console.log(`[Team] Events → ${EVENTS_FILE}`);
   console.log(`[Team] State  → ${STATE_FILE}  (saved on Ctrl+C)\n`);
 
-  const port = Number(process.env['TEAM_RUNNER_PORT'] ?? 3001);
+  const port = Number(process.env['TEAM_RUNNER_PORT'] ?? 4100);
   const api = new APIServer(orchestrator, {
     port,
     kanbanPath:     KANBAN_FILE,

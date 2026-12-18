@@ -53,14 +53,14 @@ async function modelServerAnswers(baseUrl: string): Promise<boolean> {
 /**
  * The Project Server is API-only; the page for projects is the Project Designer.
  * Without PROJECT_DESIGNER_URL it is assumed to sit beside the Project Server,
- * on PROJECT_DESIGNER_PORT (3030 by default).
+ * on PROJECT_DESIGNER_PORT (4003 by default).
  */
 export function designerUrl(projectServerUrl: string | null, env: Record<string, string | undefined>): string | null {
   if (env['PROJECT_DESIGNER_URL']) return env['PROJECT_DESIGNER_URL'];
   if (!projectServerUrl) return null;
   try {
     const u = new URL(projectServerUrl);
-    u.port = env['PROJECT_DESIGNER_PORT'] ?? '3030';
+    u.port = env['PROJECT_DESIGNER_PORT'] ?? '4003';
     u.pathname = '/';
     return u.toString();
   } catch {

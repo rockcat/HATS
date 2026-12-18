@@ -18,14 +18,14 @@ export const GOOGLE_MARKETING_ENTRIES: MCPCatalogueEntry[] = [
     users: ['human'],
     config: {
       transport: 'http',
-      url: '${ANALYTICS_MCP_URL:-http://localhost:3075/mcp}',
+      url: '${ANALYTICS_MCP_URL:-http://localhost:4008/mcp}',
       headers: { Authorization: 'Bearer ${GOOGLE_ACCESS_TOKEN}' },
     },
     notes: 'Signs in with the Google account connected in MCP Servers (the Connect button), the same one Gmail and Drive use. '
       + 'If that account was connected before Analytics was added, disconnect and connect again to grant Analytics access. '
       + 'In the Google Cloud project that owns GOOGLE_CLIENT_ID, enable the Google Analytics Admin API and Data API. '
-      + 'The server itself runs as the analytics-mcp service (npm run docker:up starts it on port 3075). '
-      + 'Running the runner without Docker, start it with: uvx analytics-mcp --transport http --stateless-http --port 3075. '
+      + 'The server itself runs as the analytics-mcp service (npm run docker:up starts it on port 4008). '
+      + 'Running the runner without Docker, start it with: uvx analytics-mcp --transport http --stateless-http --port 4008. '
       + 'ANALYTICS_MCP_URL points elsewhere if it runs on another machine. Read-only.',
     url: 'https://github.com/googleanalytics/google-analytics-mcp',
   },

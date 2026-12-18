@@ -133,12 +133,12 @@ fi
 
 step 'Starting'
 # --remove-orphans retires what an older installation ran and this one does
-# not, such as its single runner, which would keep port 3001 from the launcher.
+# not, such as its single runner.
 docker compose -f "$COMPOSE" up -d --remove-orphans || fail 'Could not start the containers.'
 
 echo 'Waiting for the launcher...'
 for _ in $(seq 60); do
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:3001/api/v1/health || true)
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:4000/api/v1/health || true)
   [ "$code" = "200" ] && break
   sleep 3
 done
@@ -148,10 +148,10 @@ cat <<EOF
 
 HATS is running.
 
-  Launcher           http://localhost:3001
-  Agent Template Library      http://localhost:3010
-  Project Designer   http://localhost:3030
-  Project View       http://localhost:3070
+  Launcher           http://localhost:4000
+  Agent Template Library      http://localhost:4001
+  Project Designer   http://localhost:4003
+  Project View       http://localhost:4007
 
 The launcher lists every project. Each runs on a runner of its own: start
 one there and open it. Create a project there too, or import one exported

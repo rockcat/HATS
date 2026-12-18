@@ -17,7 +17,7 @@
  * the runners and run this again: everything already there is left alone.
  *
  * Environment:
- *   PROJECT_SERVER_URL    default http://localhost:3020
+ *   PROJECT_SERVER_URL    default http://localhost:4002
  *   WEBSITE_RUNNER_URL    default http://localhost:3071
  *   INSIGHTS_RUNNER_URL   default http://localhost:3072
  *   HATS_API_KEY, or HATS_ADMIN_USERNAME / HATS_ADMIN_PASSWORD, to sign in to the runners
@@ -32,7 +32,7 @@ import * as path from 'path';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SALES_FILE = 'sales-2026-q3.csv';
 const trim = (url) => url.replace(/\/$/, '');
-const PROJECT_SERVER = trim(process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:3020');
+const PROJECT_SERVER = trim(process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:4002');
 const RUNNERS = {
   website: trim(process.env['WEBSITE_RUNNER_URL'] ?? 'http://localhost:3071'),
   insights: trim(process.env['INSIGHTS_RUNNER_URL'] ?? 'http://localhost:3072'),

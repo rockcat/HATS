@@ -75,7 +75,7 @@ export class MCPClient {
       const headers = config.headers
         ? interpolateHeaders(config.headers, process.env as Record<string, string>)
         : undefined;
-      // The address may name a setting too, e.g. ${ANALYTICS_MCP_URL:-http://localhost:3075/mcp}.
+      // The address may name a setting too, e.g. ${ANALYTICS_MCP_URL:-http://localhost:4008/mcp}.
       const url = interpolate(config.url, process.env as Record<string, string>);
       transport = new StreamableHTTPClientTransport(new URL(url), headers ? { requestInit: { headers } } : undefined);
     } else {

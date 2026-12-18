@@ -17,7 +17,7 @@ const HOP_BY_HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'up
 export interface ProxyOptions {
   /** Local path prefix, e.g. `/proxy/library`. */
   prefix: string;
-  /** Upstream origin, e.g. `http://localhost:3010`. */
+  /** Upstream origin, e.g. `http://localhost:4001`. */
   target: string;
   label: string;
   timeoutMs?: number;

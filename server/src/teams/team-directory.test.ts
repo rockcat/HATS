@@ -23,11 +23,11 @@ describe('TeamDirectory', () => {
   it('asks the runner manager as this team, with what is needed', async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ teams: [billing] })));
     const dir = new TeamDirectory({
-      managerUrl: 'http://rm:3080/', team: () => 'ops', definition: () => undefined,
+      managerUrl: 'http://rm:4000/', team: () => 'ops', definition: () => undefined,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     expect(await dir.discover('EU invoices')).toEqual([billing]);
-    expect(fetchImpl).toHaveBeenCalledWith('http://rm:3080/api/v1/teams?from=ops&intent=EU+invoices', expect.anything());
+    expect(fetchImpl).toHaveBeenCalledWith('http://rm:4000/api/v1/teams?from=ops&intent=EU+invoices', expect.anything());
   });
 
   it('says when the runner manager refuses', async () => {

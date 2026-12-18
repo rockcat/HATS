@@ -102,13 +102,13 @@ describe('the docs route', () => {
   it("asks a service for its own document, and falls back to the shipped copy", async () => {
     const live = capture();
     const fetchLive = (async () => new Response('openapi: 3.1.0 # live')) as typeof fetch;
-    await handleDocsRoutes({ projectServerUrl: 'http://ps:3020', agentLibraryUrl: null, json: live.json, fetch: fetchLive }, '/api/openapi/project-server.yaml', 'GET', req, live.res);
+    await handleDocsRoutes({ projectServerUrl: 'http://ps:4002', agentLibraryUrl: null, json: live.json, fetch: fetchLive }, '/api/openapi/project-server.yaml', 'GET', req, live.res);
     expect(live.out.body).toBe('openapi: 3.1.0 # live');
     expect(live.out.headers?.['X-Document-Source']).toBe('live');
 
     const down = capture();
     const fetchDown = (async () => { throw new Error('ECONNREFUSED'); }) as typeof fetch;
-    await handleDocsRoutes({ projectServerUrl: 'http://ps:3020', agentLibraryUrl: null, json: down.json, fetch: fetchDown }, '/api/openapi/project-server.yaml', 'GET', req, down.res);
+    await handleDocsRoutes({ projectServerUrl: 'http://ps:4002', agentLibraryUrl: null, json: down.json, fetch: fetchDown }, '/api/openapi/project-server.yaml', 'GET', req, down.res);
     expect(down.out.body).toContain('HATS Project Server API');
     expect(down.out.headers?.['X-Document-Source']).toBe('bundled');
   });

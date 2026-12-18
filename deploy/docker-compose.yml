@@ -4,9 +4,9 @@
 #   docker compose pull           fetch newer images, then `up -d` again
 #   docker compose logs -f runner-manager   follow the launcher
 #
-# The launcher, at http://localhost:3001, lists every project and starts a
-# runner for each, on ports from 3101. --remove-orphans retires the single
-# runner older installations ran on 3001.
+# The launcher, at http://localhost:4000, lists every project and starts a
+# runner for each, on ports from 4100. The services are on 4001-4009.
+# --remove-orphans retires the single runner older installations ran.
 #
 # Lives in one folder beside its .env and, by default, its data:
 #
@@ -33,13 +33,13 @@ x-service: &service
     NODE_ENV: production
     RUNTIME_DIR: /workspace/HATS/runtime_data
     # Service names: inside a container, localhost is the container itself.
-    AGENT_LIBRARY_URL: http://agent-library:3010
-    PROJECT_SERVER_URL: http://project-server:3020
-    SPEECH_SERVICE_URL: http://speech-service:3050
+    AGENT_LIBRARY_URL: http://agent-library:4001
+    PROJECT_SERVER_URL: http://project-server:4002
+    SPEECH_SERVICE_URL: http://speech-service:4005
     # Companion and Project View follow one project's runner. Runners keep
     # their ports, shown in the launcher: set TEAM_RUNNER_URL in .env to
     # http://host.docker.internal:<port> for the one they should follow.
-    TEAM_RUNNER_URL: ${TEAM_RUNNER_URL:-http://host.docker.internal:3101}
+    TEAM_RUNNER_URL: ${TEAM_RUNNER_URL:-http://host.docker.internal:4100}
   extra_hosts:
     - "host.docker.internal:host-gateway"
 
@@ -53,19 +53,19 @@ x-health: &health
 services:
   agent-library:
     <<: *service
-    ports: ["3010:3010"]
+    ports: ["4001:4001"]
     command: ["node", "--import", "tsx/esm", "apps/agent-library/src/main.ts"]
     healthcheck:
       <<: *health
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3010/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4001/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
   project-server:
     <<: *service
-    ports: ["3020:3020"]
+    ports: ["4002:4002"]
     command: ["node", "--import", "tsx/esm", "apps/project-server/src/main.ts"]
     healthcheck:
       <<: *health
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3020/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4002/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
   # Users, sessions and API keys, once for every runner, in data/users.json:
   # the file the runner used to keep them in, so existing logins carry on.
@@ -75,9 +75,9 @@ services:
     command: ["node", "--import", "tsx/esm", "apps/auth-service/src/main.ts"]
     healthcheck:
       <<: *health
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3090/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4009/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
-  # The launcher, at http://localhost:3001: every project, each on a runner
+  # The launcher, at http://localhost:4000: every project, each on a runner
   # of its own, to start, stop and open; and new projects and imports. It
   # starts the runners, each on the next port from RUNNER_PORTS with its own
   # folder under data/runners and this file's .env, and runners report in to
@@ -90,7 +90,7 @@ services:
     platform: *platform
     restart: unless-stopped
     command: ["node", "server/dist/apps/runner-manager/src/main.js"]
-    ports: ["3001:3080"]
+    ports: ["4000:4000"]
     env_file: [.env]
     volumes:
       - ${HATS_DATA:-./data}:/app/runtime_data
@@ -101,14 +101,14 @@ services:
     environment:
       NODE_ENV: production
       RUNTIME_DIR: /app/runtime_data
-      AGENT_LIBRARY_URL: http://agent-library:3010
-      PROJECT_SERVER_URL: http://project-server:3020
-      SPEECH_SERVICE_URL: http://speech-service:3050
-      AUTH_SERVICE_URL: http://auth-service:3090
-      RUNNER_MANAGER_URL: http://runner-manager:3080
-      HATS_LAUNCHER_PORT: "3001"
+      AGENT_LIBRARY_URL: http://agent-library:4001
+      PROJECT_SERVER_URL: http://project-server:4002
+      SPEECH_SERVICE_URL: http://speech-service:4005
+      AUTH_SERVICE_URL: http://auth-service:4009
+      RUNNER_MANAGER_URL: http://runner-manager:4000
+      HATS_LAUNCHER_PORT: "4000"
       RUNNER_IMAGE: ghcr.io/rockcat/hats/runner:${HATS_VERSION:-latest}
-      RUNNER_PORTS: ${RUNNER_PORTS:-3101-3199}
+      RUNNER_PORTS: ${RUNNER_PORTS:-4100-4199}
       HATS_ENV_FILE: /hats/.env
       # Local model servers run on the host, not in this project.
       OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
@@ -121,32 +121,32 @@ services:
       auth-service: { condition: service_healthy }
     healthcheck:
       <<: *health
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3080/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
   project-designer:
     <<: *service
-    ports: ["3030:3030"]
+    ports: ["4003:4003"]
     command: ["node", "--import", "tsx/esm", "apps/project-designer/src/main.ts"]
 
   embodiment-test:
     <<: *service
-    ports: ["3040:3040"]
+    ports: ["4004:4004"]
     command: ["node", "--import", "tsx/esm", "apps/embodiment-test/src/main.ts"]
 
   companion:
     <<: *service
-    ports: ["3060:3060"]
+    ports: ["4006:4006"]
     command: ["node", "--import", "tsx/esm", "apps/companion/src/main.ts"]
 
   project-view:
     <<: *service
-    ports: ["3070:3070"]
+    ports: ["4007:4007"]
     command: ["node", "--import", "tsx/esm", "apps/project-view/src/main.ts"]
 
   speech-service:
     <<: *service
     image: ghcr.io/rockcat/hats/speech:${HATS_VERSION:-latest}
-    ports: ["3050:3050"]
+    ports: ["4005:4005"]
     environment:
       <<: *service-env
       PYTHON_BIN: python3

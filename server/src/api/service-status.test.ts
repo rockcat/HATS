@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { designerUrl, probeServices, serviceTargets, type ServiceTarget } from './service-status.js';
 
 const urls = {
-  agentLibraryUrl:  'http://library:3010',
-  projectServerUrl: 'http://projects:3020',
-  speechServiceUrl: 'http://speech:3050',
+  agentLibraryUrl:  'http://library:4001',
+  projectServerUrl: 'http://projects:4002',
+  speechServiceUrl: 'http://speech:4005',
 };
 const speechUp = async () => true;
 
@@ -37,13 +37,13 @@ describe('which services to show', () => {
 describe('a page to open', () => {
   it('is the Agent Library itself, unless a public URL is given', () => {
     const lib = (env: Record<string, string>) => serviceTargets(urls, speechUp, env).find((t) => t.id === 'agent-library');
-    expect(lib({})?.openUrl).toBe('http://library:3010');
+    expect(lib({})?.openUrl).toBe('http://library:4001');
     expect(lib({ AGENT_LIBRARY_PUBLIC_URL: 'https://lib.example' })?.openUrl).toBe('https://lib.example');
   });
 
   it('is the Project Designer for the Project Server, which has no page of its own', () => {
-    expect(designerUrl('http://host.docker.internal:3020', {})).toBe('http://host.docker.internal:3030/');
-    expect(designerUrl('http://projects:3020', { PROJECT_DESIGNER_PORT: '4000' })).toBe('http://projects:4000/');
+    expect(designerUrl('http://host.docker.internal:4002', {})).toBe('http://host.docker.internal:4003/');
+    expect(designerUrl('http://projects:4002', { PROJECT_DESIGNER_PORT: '4000' })).toBe('http://projects:4000/');
     expect(designerUrl(null, { PROJECT_DESIGNER_URL: 'https://designer.example' })).toBe('https://designer.example');
     expect(designerUrl(null, {})).toBeNull();
   });

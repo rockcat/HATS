@@ -14,7 +14,7 @@
  * existing project with the same id is refused (use --as), and agents already
  * in the library keep their current template and credentials.
  *
- * It talks to the launcher, at TEAM_RUNNER_URL (default http://localhost:3001),
+ * It talks to the launcher, at TEAM_RUNNER_URL (default http://localhost:4000),
  * which needs the Project Server and Agent Library. The launcher exports a
  * project whose runner is stopped; a running one exports from its own
  * runner's address, which saves it first. Signs in as an admin with
@@ -23,7 +23,7 @@
 
 import { readFile, writeFile } from 'fs/promises';
 
-const RUNNER = (process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:3001').replace(/\/$/, '');
+const RUNNER = (process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:4000').replace(/\/$/, '');
 
 function usage(message) {
   if (message) console.error(message);

@@ -17,11 +17,11 @@ const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..',
 const config = {
   name: 'ProjectDesigner',
   version: '1.0.0',
-  port: Number(process.env['PROJECT_DESIGNER_PORT'] ?? 3030),
-  agentLibraryUrl: process.env['AGENT_LIBRARY_URL'] ?? 'http://localhost:3010',
-  projectServerUrl: process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:3020',
+  port: Number(process.env['PROJECT_DESIGNER_PORT'] ?? 4003),
+  agentLibraryUrl: process.env['AGENT_LIBRARY_URL'] ?? 'http://localhost:4001',
+  projectServerUrl: process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:4002',
   // A runner's dashboard as the browser reaches it, for "Open runner". Unset,
-  // the browser uses port 3001 on whatever host it reached this page on.
+  // the browser uses port 4000 on whatever host it reached this page on.
   dashboardUrl: process.env['HATS_DASHBOARD_URL'] || null,
 };
 

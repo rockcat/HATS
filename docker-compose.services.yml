@@ -3,13 +3,15 @@
 #   docker compose -f docker-compose.services.yml up -d --remove-orphans
 #   docker compose -f docker-compose.services.yml logs -f companion
 #
-# The launcher, at http://localhost:3001, is the runner manager's page: every
+# The launcher, at http://localhost:4000, is the runner manager's page: every
 # project, each on a runner of its own that it starts from the runner image,
-# hats:latest. --remove-orphans retires the single runner docker-compose.yml
-# used to start here, which held port 3001.
+# hats:latest, on ports from 4100. --remove-orphans retires the single runner
+# docker-compose.yml used to start here.
 #
-# docker-compose.yml still runs one runner on its own, on 3001, for working
-# without the services. Stop the launcher first: both want the port.
+# Ports: 4000 the launcher, 4001-4009 the services, 4100-4199 the runners.
+#
+# docker-compose.yml still runs one runner on its own, on 4100, for working
+# without the services.
 #
 # All seven are built from one image, Dockerfile.services: they share a
 # dependency tree and a source tree and differ only in which file they start.
@@ -31,15 +33,15 @@ x-service: &service
     RUNTIME_DIR: /workspace/HATS/runtime_data
     # Service names, not localhost: inside a container localhost is the
     # container itself, and every one of these would reach nothing.
-    AGENT_LIBRARY_URL: http://agent-library:3010
-    PROJECT_SERVER_URL: http://project-server:3020
-    SPEECH_SERVICE_URL: http://speech-service:3050
+    AGENT_LIBRARY_URL: http://agent-library:4001
+    PROJECT_SERVER_URL: http://project-server:4002
+    SPEECH_SERVICE_URL: http://speech-service:4005
     # The runner is outside this compose project, so it is reached on the
     # host rather than by service name. Override in .env to point at another
     # machine.
     # Companion and Project View follow one project's runner. Runners keep
     # their ports, shown in the launcher; set this to the one to follow.
-    TEAM_RUNNER_URL: ${TEAM_RUNNER_URL:-http://host.docker.internal:3101}
+    TEAM_RUNNER_URL: ${TEAM_RUNNER_URL:-http://host.docker.internal:4100}
   extra_hosts:
     # Docker Desktop provides this; Linux needs it spelled out.
     - "host.docker.internal:host-gateway"
@@ -51,7 +53,7 @@ services:
 
   agent-library:
     <<: *service
-    ports: ["3010:3010"]
+    ports: ["4001:4001"]
     command: ["node", "--import", "tsx/esm", "apps/agent-library/src/main.ts"]
 
   # Google Analytics' own MCP server, over HTTP. It holds no credentials:
@@ -60,8 +62,8 @@ services:
   # release, into a volume so it happens once.
   analytics-mcp:
     image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
-    command: ["uvx", "analytics-mcp==1.1.1", "--transport", "http", "--stateless-http", "--host", "0.0.0.0", "--port", "3075"]
-    ports: ["3075:3075"]
+    command: ["uvx", "analytics-mcp==1.1.1", "--transport", "http", "--stateless-http", "--host", "0.0.0.0", "--port", "4008"]
+    ports: ["4008:4008"]
     environment:
       UV_CACHE_DIR: /uv/cache
       UV_TOOL_DIR: /uv/tools
@@ -71,40 +73,40 @@ services:
 
   project-server:
     <<: *service
-    ports: ["3020:3020"]
+    ports: ["4002:4002"]
     command: ["node", "--import", "tsx/esm", "apps/project-server/src/main.ts"]
 
   project-designer:
     <<: *service
-    ports: ["3030:3030"]
+    ports: ["4003:4003"]
     command: ["node", "--import", "tsx/esm", "apps/project-designer/src/main.ts"]
 
   embodiment-test:
     <<: *service
-    ports: ["3040:3040"]
+    ports: ["4004:4004"]
     command: ["node", "--import", "tsx/esm", "apps/embodiment-test/src/main.ts"]
 
   companion:
     <<: *service
-    ports: ["3060:3060"]
+    ports: ["4006:4006"]
     command: ["node", "--import", "tsx/esm", "apps/companion/src/main.ts"]
 
   project-view:
     <<: *service
-    ports: ["3070:3070"]
+    ports: ["4007:4007"]
     command: ["node", "--import", "tsx/esm", "apps/project-view/src/main.ts"]
 
   # One sign-in for every runner. A runner uses it when given
-  # AUTH_SERVICE_URL: http://localhost:3090 from source, or
-  # http://host.docker.internal:3090 from the runner's own compose file.
+  # AUTH_SERVICE_URL: http://localhost:4009 from source, or
+  # http://host.docker.internal:4009 from the runner's own compose file.
   auth-service:
     <<: *service
-    ports: ["3090:3090"]
+    ports: ["4009:4009"]
     command: ["node", "--import", "tsx/esm", "apps/auth-service/src/main.ts"]
 
-  # The launcher, on 3001: lists every project and starts a runner for each.
-  # Also on 3080, where a runner run from source reports in. Runners it starts
-  # join this project's network, so they reach the services by name.
+  # The launcher, on 4000: lists every project and starts a runner for each.
+  # A runner run from source reports in here too. Runners it starts join this
+  # project's network, so they reach the services by name.
   #
   # It runs from the runner's image, built here from ./Dockerfile, whose code
   # it uses to move projects; the runners it starts use the same image.
@@ -114,7 +116,7 @@ services:
       context: .
       dockerfile: Dockerfile
     image: hats:latest
-    ports: ["3001:3080", "3080:3080"]
+    ports: ["4000:4000"]
     command: ["node", "server/dist/apps/runner-manager/src/main.js"]
     volumes:
       - ${HATS_DATA:-../hats-data}:/app/runtime_data
@@ -126,11 +128,11 @@ services:
     environment:
       <<: *service-env
       RUNTIME_DIR: /app/runtime_data
-      HATS_LAUNCHER_PORT: "3001"
-      AUTH_SERVICE_URL: http://auth-service:3090
-      RUNNER_MANAGER_URL: http://runner-manager:3080
+      HATS_LAUNCHER_PORT: "4000"
+      AUTH_SERVICE_URL: http://auth-service:4009
+      RUNNER_MANAGER_URL: http://runner-manager:4000
       # Runners it starts are on this network, so they use the service name.
-      ANALYTICS_MCP_URL: http://analytics-mcp:3075/mcp
+      ANALYTICS_MCP_URL: http://analytics-mcp:4008/mcp
       RUNNER_IMAGE: ${RUNNER_IMAGE:-hats:latest}
       HATS_ENV_FILE: /hats/.env
 
@@ -143,11 +145,11 @@ services:
       dockerfile: Dockerfile.services
       target: speech
     image: hats-speech:latest
-    # Only 3050. The Piper servers it spawns listen on 5100 upwards, but it
+    # Only 4005. The Piper servers it spawns listen on 5100 upwards, but it
     # is the only thing that talks to them — voice-manager reaches them on
     # localhost, inside this container. Publishing them exposed twenty ports
     # nothing consumes, and collided with anything else already using them.
-    ports: ["3050:3050"]
+    ports: ["4005:4005"]
     environment:
       <<: *service-env
       PYTHON_BIN: python3

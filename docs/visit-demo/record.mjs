@@ -26,7 +26,7 @@ const TEAMS = {
   website: { name: 'Website', url: trim(process.env['WEBSITE_RUNNER_URL'] ?? 'http://localhost:3071') },
   insights: { name: 'Insights', url: trim(process.env['INSIGHTS_RUNNER_URL'] ?? 'http://localhost:3072') },
 };
-const PROJECT_SERVER = trim(process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:3020');
+const PROJECT_SERVER = trim(process.env['PROJECT_SERVER_URL'] ?? 'http://localhost:4002');
 const AGENT = 'Wren';
 const ASK = 'Pick up the pricing-page ticket. Insights has the sales data: ask to visit them.';
 const realTime = process.argv.includes('--real-time');

@@ -12,7 +12,7 @@
  * The Team Runner must be running.
  */
 
-const RUNNER = (process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:3001').replace(/\/$/, '');
+const RUNNER = (process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:4100').replace(/\/$/, '');
 const username = process.argv[2] ?? process.env['HATS_ADMIN_USERNAME'] ?? 'admin';
 const password = process.argv[3] ?? process.env['HATS_ADMIN_PASSWORD'] ?? 'changeme';
 

@@ -64,7 +64,7 @@ there, and your team's work is in `data`.
 
 ## 2. Sign in and make a project
 
-Open **<http://localhost:3001>** in your browser and sign in:
+Open **<http://localhost:4000>** in your browser and sign in:
 
 - **Username:** `admin`
 - **Password:** the one the installer showed you
@@ -145,7 +145,7 @@ in `.env` to the name of the model, the same way.
 
 HATS starts again by itself whenever Docker starts, and so does every project
 that was running, so after a restart you only need Docker running. Then open
-<http://localhost:3001>.
+<http://localhost:4000>.
 
 Start and stop projects in the launcher. A stopped project's agents do
 nothing until it is started again.
@@ -178,7 +178,7 @@ paige:
 docker logs hats-runner-paige
 ```
 
-**Something else is using port 3001.** Another program has taken the address
+**Something else is using port 4000.** Another program has taken the address
 HATS uses. Close it, or ask whoever looks after your computer for help.
 
 **The agents don't answer.** Usually their model has no key. Check that the

@@ -25,8 +25,8 @@ const PUBLIC_DIR = path.join(HERE, '..', 'public');
 const config = {
   name: 'ProjectView',
   version: '1.0.0',
-  port: Number(process.env['PROJECT_VIEW_PORT'] ?? 3070),
-  teamRunnerUrl: process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:3001',
+  port: Number(process.env['PROJECT_VIEW_PORT'] ?? 4007),
+  teamRunnerUrl: process.env['TEAM_RUNNER_URL'] ?? 'http://localhost:4100',
   /** The runner authenticates /api/*. Attached by the proxy, never sent to the page. */
   apiKey: process.env['HATS_API_KEY'] ?? '',
 };

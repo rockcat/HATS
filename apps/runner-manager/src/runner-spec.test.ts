@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { LABELS, containerName, parseEnvFile, projectProblem, runnerSpec } from './runner-spec.js';
 
 const spec = (over: Partial<Parameters<typeof runnerSpec>[0]> = {}) => runnerSpec({
-  project: 'paige', port: 3101, image: 'ghcr.io/rockcat/hats/runner:latest',
+  project: 'paige', port: 4100, image: 'ghcr.io/rockcat/hats/runner:latest',
   hostData: '/Users/me/hats/data/', network: 'hats_default',
   settings: { ANTHROPIC_API_KEY: 'k', TEAM_PROJECT: 'someone-else' },
-  overrides: { AGENT_LIBRARY_URL: 'http://agent-library:3010' },
+  overrides: { AGENT_LIBRARY_URL: 'http://agent-library:4001' },
   ...over,
 }) as {
   Env: string[]; Labels: Record<string, string>;
@@ -18,15 +18,15 @@ const envOf = (s: ReturnType<typeof spec>) =>
 describe('a launched runner', () => {
   it('is locked to its project, on its own port, the same inside and out', () => {
     const s = spec();
-    expect(envOf(s)).toMatchObject({ TEAM_PROJECT: 'paige', HATS_PROJECT_LOCKED: '1', TEAM_RUNNER_PORT: '3101' });
-    expect(s.HostConfig.PortBindings['3101/tcp']).toEqual([{ HostPort: '3101' }]);
+    expect(envOf(s)).toMatchObject({ TEAM_PROJECT: 'paige', HATS_PROJECT_LOCKED: '1', TEAM_RUNNER_PORT: '4100' });
+    expect(s.HostConfig.PortBindings['4100/tcp']).toEqual([{ HostPort: '4100' }]);
   });
 
   it("keeps the installation's keys, but the manager decides its project and services", () => {
     const env = envOf(spec());
     expect(env['ANTHROPIC_API_KEY']).toBe('k');
     expect(env['TEAM_PROJECT']).toBe('paige');
-    expect(env['AGENT_LIBRARY_URL']).toBe('http://agent-library:3010');
+    expect(env['AGENT_LIBRARY_URL']).toBe('http://agent-library:4001');
     expect(env['HATS_ENV_LOCKED']?.split(',')).toEqual(expect.arrayContaining(['TEAM_PROJECT', 'AGENT_LIBRARY_URL']));
   });
 
@@ -41,7 +41,7 @@ describe('a launched runner', () => {
   it("joins the services' network and is labelled as this manager's", () => {
     const s = spec();
     expect(Object.keys(s.NetworkingConfig.EndpointsConfig)).toEqual(['hats_default']);
-    expect(s.Labels).toEqual({ [LABELS.managed]: '1', [LABELS.project]: 'paige', [LABELS.port]: '3101' });
+    expect(s.Labels).toEqual({ [LABELS.managed]: '1', [LABELS.project]: 'paige', [LABELS.port]: '4100' });
   });
 });
 

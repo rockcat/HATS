@@ -208,7 +208,7 @@ export class APIServer {
 
   constructor(orchestrator: TeamOrchestrator, config: APIServerConfig = {}) {
     this.orchestrator  = orchestrator;
-    this.port          = config.port ?? 3001;
+    this.port          = config.port ?? 4100;
     this.mcpEnabledPath = config.mcpEnabledPath ?? './mcp-enabled.json';
     this.meetingsPath   = config.meetingsPath ?? null;
     this.envPath        = config.envPath ?? './.env';
@@ -221,7 +221,7 @@ export class APIServer {
     this.actionStore    = config.actionStore ?? null;
     this.projectName    = config.projectName ?? config.projectId ?? 'default';
     this.projectSource  = config.projectSource ?? 'local';
-    this.speech = new SpeechGateway(config.speechServiceUrl ?? process.env['SPEECH_SERVICE_URL'] ?? 'http://localhost:3050');
+    this.speech = new SpeechGateway(config.speechServiceUrl ?? process.env['SPEECH_SERVICE_URL'] ?? 'http://localhost:4005');
     this.humanRequestStore   = new HumanRequestStore(config.requestsPath ?? null);
     this.emailAllowlistStore = new EmailAllowlistStore(config.allowlistPath ?? null);
 

@@ -12,21 +12,21 @@ one thing and reaches the others only through a published API.
 ```
 ┌──────────────────┐   AgentTemplate    ┌──────────────────┐
 │  Agent Template Library   │───────────────────▶│ Project Designer │
-│  API + UI :3010  │                    │     UI :3030     │
+│  API + UI :4001  │                    │     UI :4003     │
 └──────────────────┘                    └────────┬─────────┘
                                                  │ ProjectDefinition
                                                  ▼
 ┌──────────────────┐  ProjectDefinition ┌──────────────────┐
 │   Team Runner    │◀──────────────────▶│  Project Server  │
-│ one per project, │                    │    API :3020     │
-│ :3101… + dash    │                    │                  │
+│ one per project, │                    │    API :4002     │
+│ :4100… + dash    │                    │                  │
 └────────┬─────────┘                    └──────────────────┘
-         │ started by the runner manager, whose launcher is :3001
+         │ started by the runner manager, whose launcher is :4000
          │ Embodiment API
          ▼
 ┌──────────────────┐        ┌──────────────────┐
 │ Embodiment Test  │        │  Speech Service  │
-│     UI :3040     │        │    API :3050     │
+│     UI :4004     │        │    API :4005     │
 └──────────────────┘        └──────────────────┘
                              owns the Piper TTS
                              servers; the runner
@@ -35,7 +35,7 @@ one thing and reaches the others only through a published API.
 
 ## The applications
 
-### Agent Template Library — `apps/agent-library`, port 3010
+### Agent Template Library — `apps/agent-library`, port 4001
 
 Owns agent templates and nothing else: no projects, no orchestration, no running
 agents. Ships its own UI for browsing, authoring and previewing the system prompt
@@ -50,7 +50,7 @@ accepted.
 On first start it imports any legacy `projects/agents.json` and renames the
 source to `.migrated` so the import cannot repeat.
 
-### Project Server — `apps/project-server`, port 3020
+### Project Server — `apps/project-server`, port 4002
 
 Owns project definitions: objective, team roster, shared MCP servers, and the
 pointer to which project is *active*. Creating a project also creates its working
@@ -63,7 +63,7 @@ Writes are optimistically concurrent: pass `expectedRevision` and a stale write
 is rejected with 409 rather than clobbering someone else's edit. This is what
 stops the Designer and a running team overwriting each other.
 
-### Project Designer — `apps/project-designer`, port 3030
+### Project Designer — `apps/project-designer`, port 4003
 
 A UI with no state of its own. It reads templates from the Agent Template Library, writes
 definitions to the Project Server, and reaches both through its own reverse proxy
@@ -110,7 +110,7 @@ records each server's tools into the shared MCP catalogue when it connects,
 and the library reads them from there. A server that has never run shows no
 tool list, and only the whole server can be chosen until it has.
 
-### Team Runner — `server/src/`, one per project, ports from 3101
+### Team Runner — `server/src/`, one per project, ports from 4100
 
 Everything it did before, minus what now belongs to the two services above. It
 loads its project's definition from the Project Server, embodies the team,
@@ -122,13 +122,13 @@ and the operator dashboard, both on its own port.
 
 Installed, every project runs on a runner of its own, which the runner manager
 starts. Run from source (`npm run dev`) or from `docker-compose.yml`, one
-runner on 3001 holds whichever project it is switched to.
+runner on 4100 holds whichever project it is switched to.
 
-### Runner manager and launcher — `apps/runner-manager`, port 3001
+### Runner manager and launcher — `apps/runner-manager`, port 4000
 
 Starts, stops and lists the runners, one per project, each in a container of
 its own with its own folder under `data/runners/`. Its page, the **launcher**,
-is what `http://localhost:3001` shows: every project, to start, stop and open,
+is what `http://localhost:4000` shows: every project, to start, stop and open,
 and new projects and imports. Runners report in to it, and each dashboard's
 project menu lists the others through it.
 
@@ -139,7 +139,7 @@ has no runner yet. A project's first runner starts with copies of the settings,
 Google sign-ins, credentials and schedules the single runner of older
 installations kept at the top of the data folder.
 
-### Speech Service — `apps/speech-service`, port 3050
+### Speech Service — `apps/speech-service`, port 4005
 
 Owns text-to-speech: it discovers the Piper voice models, spawns one TTS server
 per model, and renders text to audio with Rhubarb viseme timings.
@@ -147,18 +147,18 @@ per model, and renders text to audio with Rhubarb viseme timings.
 It is a service rather than a library because it runs processes — see
 [Why speech is a service](#why-speech-is-a-service) below.
 
-### Google Analytics MCP — `analytics-mcp`, port 3075
+### Google Analytics MCP — `analytics-mcp`, port 4008
 
 Not ours: Google's own `analytics-mcp`, run over HTTP from a stock uv image
 (`docker-compose.services.yml`). It keeps no credentials. Each call carries the
 calling runner's Google sign-in, the account connected in MCP Servers, as a
 Bearer token, so one copy serves every runner. Runners find it at
-`ANALYTICS_MCP_URL`: `http://analytics-mcp:3075/mcp` for runners the manager
-starts, `http://host.docker.internal:3075/mcp` for the compose runner, and
-`http://localhost:3075/mcp` by default. Without Docker, run
-`uvx analytics-mcp --transport http --stateless-http --port 3075`.
+`ANALYTICS_MCP_URL`: `http://analytics-mcp:4008/mcp` for runners the manager
+starts, `http://host.docker.internal:4008/mcp` for the compose runner, and
+`http://localhost:4008/mcp` by default. Without Docker, run
+`uvx analytics-mcp --transport http --stateless-http --port 4008`.
 
-### Embodiment API Test — `apps/embodiment-test`, port 3040
+### Embodiment API Test — `apps/embodiment-test`, port 4004
 
 A deliberately minimal client that drives a team through the Embodiment API and
 nothing else: roster, live state, conversation, voice and face. Its third panel
@@ -225,14 +225,14 @@ change one.
 
 | | Schema | Served live at |
 | --- | --- | --- |
-| Agent Template | `agent-template.schema.json` | `:3010/api/v1/schemas/agentTemplate` |
-| Deployed Agent | `deployed-agent.schema.json` | `:3020/api/v1/schemas/deployedAgent` |
-| Project Definition | `project.schema.json` | `:3020/api/v1/schemas/project` |
+| Agent Template | `agent-template.schema.json` | `:4001/api/v1/schemas/agentTemplate` |
+| Deployed Agent | `deployed-agent.schema.json` | `:4002/api/v1/schemas/deployedAgent` |
+| Project Definition | `project.schema.json` | `:4002/api/v1/schemas/project` |
 
 | API | Spec | Served live at |
 | --- | --- | --- |
-| Agent Template Library | `agent-library.openapi.yaml` | `:3010/api/v1/openapi.yaml` |
-| Project Server | `project-server.openapi.yaml` | `:3020/api/v1/openapi.yaml` |
+| Agent Template Library | `agent-library.openapi.yaml` | `:4001/api/v1/openapi.yaml` |
+| Project Server | `project-server.openapi.yaml` | `:4002/api/v1/openapi.yaml` |
 | Embodiment | `embodiment.openapi.yaml` | `<runner>/api/embodiment/v1/openapi.yaml` |
 | Team Runner | `runner.openapi.yaml` | `<runner>/api/openapi/runner.yaml`, and every API at `<runner>/api-docs` |
 
@@ -294,11 +294,11 @@ Individually: `npm run agent-library`, `npm run project-server`,
 
 ### First run
 
-1. Open the Agent Template Library at <http://localhost:3010> and create a few agents.
-2. Open the Project Designer at <http://localhost:3030>, create a project, set a
+1. Open the Agent Template Library at <http://localhost:4001> and create a few agents.
+2. Open the Project Designer at <http://localhost:4003>, create a project, set a
    goal, deploy agents into the team, and save it.
 3. `npm start`, then click **Open runner** in the Project Designer: the runner opens the project and embodies the team.
-4. Open the Embodiment test harness at <http://localhost:3040> and talk to them.
+4. Open the Embodiment test harness at <http://localhost:4004> and talk to them.
 
 ## Service independence
 

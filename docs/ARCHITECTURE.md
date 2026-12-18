@@ -29,7 +29,7 @@ HATS runs as a **single Node.js process** launched by `team-runner.ts`. Everythi
 │   └───────────────────────┘                                                            │
 │                                                                                        │
 │   ┌──────────────────────────────────────────────────────────────────────────────┐     │
-│   │                              APIServer (port 3001)                           │     │
+│   │                              APIServer (port 4100)                           │     │
 │   │                                                                              │     │
 │   │   HTTP REST /api/*    SSE /events    WebSocket /ws    Static /               │     │
 │   │                                                                              │     │
@@ -284,7 +284,7 @@ Run with:
 node --env-file=.env --import tsx/esm team-runner.ts
 ```
 
-Then open `http://localhost:3001` in a browser.
+Then open `http://localhost:4100` in a browser.
 
 **What you get in the minimum deployment:**
 - 4-agent team (1 Blue Hat + 3 random hats)
@@ -318,7 +318,7 @@ Or via npm:
 npm start
 ```
 
-The server starts on port 3001. Open `http://localhost:3001` in a browser. The terminal becomes the CLI interface.
+The server starts on port 4100. Open `http://localhost:4100` in a browser. The terminal becomes the CLI interface.
 
 ---
 
@@ -421,12 +421,12 @@ Prompt logging is toggled at runtime via the web UI Settings tab, or via the RES
 
 ```bash
 # Enable
-curl -X POST http://localhost:3001/api/debug/logging \
+curl -X POST http://localhost:4100/api/debug/logging \
   -H "Content-Type: application/json" \
   -d '{"enabled": true}'
 
 # Disable
-curl -X POST http://localhost:3001/api/debug/logging \
+curl -X POST http://localhost:4100/api/debug/logging \
   -H "Content-Type: application/json" \
   -d '{"enabled": false}'
 ```

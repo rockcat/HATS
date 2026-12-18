@@ -6,22 +6,22 @@ const page = { hostname: 'my-pc' };
 
 describe('a service URL the browser can open', () => {
   it('swaps Docker\'s name for the host for the dashboard\'s own host', () => {
-    expect(browserUrl('http://host.docker.internal:3010', page)).toBe('http://my-pc:3010/');
+    expect(browserUrl('http://host.docker.internal:4001', page)).toBe('http://my-pc:4001/');
   });
 
   it('swaps a container name on the Docker network, keeping the port', () => {
-    expect(browserUrl('http://agent-library:3010', page)).toBe('http://my-pc:3010/');
-    expect(browserUrl('http://project-server:3030/', { hostname: 'localhost' })).toBe('http://localhost:3030/');
+    expect(browserUrl('http://agent-library:4001', page)).toBe('http://my-pc:4001/');
+    expect(browserUrl('http://project-server:4003/', { hostname: 'localhost' })).toBe('http://localhost:4003/');
   });
 
   it('swaps localhost, which is the runner\'s machine, not the browser\'s', () => {
-    expect(browserUrl('http://localhost:3010', page)).toBe('http://my-pc:3010/');
+    expect(browserUrl('http://localhost:4001', page)).toBe('http://my-pc:4001/');
   });
 
   it('leaves real host names and addresses alone', () => {
     expect(browserUrl('https://lib.example/agents', page)).toBe('https://lib.example/agents');
-    expect(browserUrl('http://192.168.1.20:3010/', page)).toBe('http://192.168.1.20:3010/');
-    expect(browserUrl('http://[::1]:3010/', page)).toBe('http://[::1]:3010/');
+    expect(browserUrl('http://192.168.1.20:4001/', page)).toBe('http://192.168.1.20:4001/');
+    expect(browserUrl('http://[::1]:4001/', page)).toBe('http://[::1]:4001/');
   });
 
   it('is nothing for something that is not a URL', () => {

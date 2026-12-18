@@ -1,6 +1,6 @@
 // ── The launcher's own API ───────────────────────────────────────────────────
 //
-// The launcher is the page at the installation's address (port 3001) that
+// The launcher is the page at the installation's address (port 4000) that
 // lists every project and starts, stops and opens their runners. It needs no
 // runner to be up, so it is where an installation starts, and where projects
 // are made and brought in.

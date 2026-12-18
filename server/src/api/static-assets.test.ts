@@ -49,6 +49,6 @@ describe('assets the runner fetches from the library', () => {
 
   it('has nowhere to look without a library', () => {
     expect(upstreamFor('/nm/three/x.js', null)).toBeNull();
-    expect(upstreamFor('/nm/x.js', 'http://library:3010/')).toBe('http://library:3010/nm/x.js');
+    expect(upstreamFor('/nm/x.js', 'http://library:4001/')).toBe('http://library:4001/nm/x.js');
   });
 });

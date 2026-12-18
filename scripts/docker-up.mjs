@@ -5,13 +5,13 @@
  *   npm run docker:up      # build and start the services and the launcher
  *   npm run docker:down    # stop them
  *
- * The launcher, at http://localhost:3001, starts a runner for each project.
+ * The launcher, at http://localhost:4000, starts a runner for each project.
  * It is rebuilt here with the runner image, and on starting it moves the
  * runners that were running onto the new image. A runner it started keeps
  * running through docker:down; stop it from the launcher.
  *
  * --remove-orphans retires the single runner this used to start from
- * docker-compose.yml, which held port 3001.
+ * docker-compose.yml, which held port 4000.
  */
 
 import { spawn } from 'child_process';
@@ -48,7 +48,7 @@ const STACKS = [
     files: ['-f', 'docker-compose.services.yml'],
     ready: {
       what: 'the launcher',
-      url: 'http://localhost:3001/api/v1/health',
+      url: 'http://localhost:4000/api/v1/health',
       accept: async (res) => res.ok,
       logs: 'docker compose -f docker-compose.services.yml logs runner-manager',
     },
@@ -89,7 +89,7 @@ const up = async () => {
       return 1;
     }
   }
-  console.log('\nAll up. Launcher: http://localhost:3001');
+  console.log('\nAll up. Launcher: http://localhost:4000');
   return 0;
 };
 
