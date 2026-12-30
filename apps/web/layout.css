@@ -49,6 +49,8 @@ body.nav-folded { --side-nav-width: 50px; }
   cursor: pointer;
 }
 .side-nav-toggle { margin-bottom: 4px; }
+a.side-nav-action { text-decoration: none; }
+.side-nav-action[hidden] { display: none; }
 .side-nav-toggle .svg-icon,
 .side-nav-item .svg-icon,
 .side-nav-action .svg-icon { flex-shrink: 0; width: 20px; height: 20px; opacity: 0.75; }

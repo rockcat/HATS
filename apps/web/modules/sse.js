@@ -16,6 +16,7 @@ import { renderFilesList, fetchFiles, startFilesRefresh } from './files.js';
 import { isSignedOut, showLogin } from './auth.js';
 import { showTeamNews } from './team-news.js';
 import { fetchVisits } from './visits.js';
+import { refreshCrmLink } from './crm-link.js';
 
 // renderTools lives inline here because it's small and only used in SSE events.
 function renderTools(tools) {
@@ -72,6 +73,7 @@ export function fetchTools() {
     .then(r => r.json())
     .then(tools => renderTools(tools))
     .catch(() => {});
+  void refreshCrmLink();
 }
 
 // ── applyState ────────────────────────────────────────────────────────────────
@@ -153,6 +155,7 @@ export function connect() {
       }
     } else if (msg.type === 'tools_update') {
       renderTools(msg.tools);
+      void refreshCrmLink();
     } else if (msg.type === 'agent_stream') {
       appendAgentFeedEvent(msg.agent, msg.event);
     } else if (msg.type === 'cli_output') {
