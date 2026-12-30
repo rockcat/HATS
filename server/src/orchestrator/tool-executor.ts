@@ -14,6 +14,8 @@ import { buildMessage } from './orchestrator-utils.js';
 import { requestFiles } from './request-files.js';
 import { EmailAllowlistStore } from '../api/email-allowlist-store.js';
 import { describeApprovedEmails } from './email-lookup.js';
+import { blockedEmails } from './email-check.js';
+import { getCatalogue } from '../../../packages/core/src/mcp/catalogue-store.js';
 import { repeatFromRequest, type Repeat } from '../api/agenda-store.js';
 import { missingToolMessage } from '../teams/tool-needs.js';
 import { DISCOVER_TEAMS } from '../../../packages/core/src/tools/teams.js';
@@ -102,30 +104,6 @@ function injectKanbanThreadId(
 ): Record<string, unknown> | undefined {
   if (toolName !== 'mcp__kanban__create_ticket' || !threadKey || args?.['thread_id']) return args;
   return { ...args, thread_id: threadKey };
-}
-
-const EMAIL_STANDALONE_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
-
-function extractEmailsFromArgs(args: Record<string, unknown>): string[] {
-  const emails = new Set<string>();
-  const scan = (v: unknown): void => {
-    if (typeof v === 'string') {
-      const trimmed = v.trim();
-      if (EMAIL_STANDALONE_RE.test(trimmed)) {
-        emails.add(trimmed.toLowerCase());
-      } else if (trimmed.includes(',') || trimmed.includes(';')) {
-        for (const part of trimmed.split(/[,;]/).map(s => s.trim())) {
-          if (EMAIL_STANDALONE_RE.test(part)) emails.add(part.toLowerCase());
-        }
-      }
-    } else if (Array.isArray(v)) {
-      v.forEach(scan);
-    } else if (v && typeof v === 'object') {
-      Object.values(v as Record<string, unknown>).forEach(scan);
-    }
-  };
-  scan(args);
-  return [...emails];
 }
 
 const EMAIL_SEND_TOOLS = new Set([
@@ -226,8 +204,14 @@ export function buildToolExecutor(ctx: ToolCallContext, mcp: MCPRegistry) {
       if (isMcpTool) {
         const allowlist = ctx.emailAllowlistRef.store;
         if (allowlist) {
-          const emails  = extractEmailsFromArgs(call.arguments ?? {});
-          const blocked = emails.filter(e => !allowlist.isApproved(e));
+          // Held to the allowlist unless the tool only reads, or its server sends nothing.
+          const registry = personalMcp?.isMCPTool(call.name) ? personalMcp : mcp;
+          const server   = registry.serverOf(call.name);
+          const facts    = {
+            readOnly:      registry.isReadOnlyTool(call.name),
+            sendsMessages: server ? getCatalogue().find(e => e.id === server)?.sendsMessages : undefined,
+          };
+          const blocked = blockedEmails(call.arguments ?? {}, facts, e => allowlist.isApproved(e));
           if (blocked.length > 0) {
             result = `Blocked: email address(es) not in the approved allowlist: ${blocked.join(', ')}. list_approved_emails shows who you may send to; for anyone else, use request_email_approval, then retry once the human has approved it.`;
             await ctx.store.append('tool_result', { agent: agentName, tool: call.name, result });

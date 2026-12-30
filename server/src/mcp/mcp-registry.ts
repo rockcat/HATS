@@ -46,6 +46,18 @@ export class MCPRegistry {
     return Array.from(this.clients.values()).some((c) => c.isMCPTool(toolName));
   }
 
+  /** The server a namespaced tool belongs to, if any. */
+  serverOf(toolName: string): string | undefined {
+    for (const [name, client] of this.clients) if (client.isMCPTool(toolName)) return name;
+    return undefined;
+  }
+
+  /** Whether the tool's server labels it as only reading. */
+  isReadOnlyTool(toolName: string): boolean {
+    const server = this.serverOf(toolName);
+    return !!server && this.clients.get(server)!.isReadOnlyTool(toolName);
+  }
+
   /** Returns tools grouped by server name (for the UI tools panel). */
   getToolsByServer(): Array<{ server: string; tools: ToolDefinition[] }> {
     return Array.from(this.clients.entries()).map(([name, client]) => ({

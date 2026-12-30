@@ -15,6 +15,8 @@ export const CRM_ENTRY: MCPCatalogueEntry = {
   description: 'Look up and update contacts and companies, track sales deals through the pipeline, log interactions and list follow-up tasks',
   category: 'data',
   users: ['human'],
+  // It keeps email addresses and sends nothing, so saving a contact needs no approval.
+  sendsMessages: false,
   config: {
     transport: 'stdio', command: 'node',
     args: [`\${CRM_SERVER:-${CRM_SERVER_DEFAULT}}`],

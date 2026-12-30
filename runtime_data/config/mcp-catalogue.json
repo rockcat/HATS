@@ -871,6 +871,7 @@
     "users": [
       "human"
     ],
+    "sendsMessages": false,
     "config": {
       "transport": "stdio",
       "command": "node",

@@ -49,6 +49,8 @@ export class MCPClient {
   readonly serverName: string;
   private client: Client;
   private tools: ToolDefinition[] = [];
+  /** Namespaced names of the tools that say they only read (the MCP readOnlyHint). */
+  private readOnly = new Set<string>();
   private connected = false;
   private _def: MCPServerDef | null = null;
 
@@ -133,8 +135,16 @@ export class MCPClient {
     return namespacedName.startsWith(`mcp__${this.serverName}__`);
   }
 
+  /** Whether the server labels this tool as only reading. Unlabelled tools are not. */
+  isReadOnlyTool(namespacedName: string): boolean {
+    return this.readOnly.has(namespacedName);
+  }
+
   private async refreshTools(): Promise<void> {
     const response = await this.client.listTools();
+    this.readOnly = new Set(response.tools
+      .filter((t) => t.annotations?.readOnlyHint === true)
+      .map((t) => `mcp__${this.serverName}__${t.name}`));
     this.tools = response.tools.map((t) => {
       const toolMappings = this._def?.toolArgMappings?.[t.name];
       let params: ToolDefinition['parameters'] = (t.inputSchema as ToolDefinition['parameters']) ?? {

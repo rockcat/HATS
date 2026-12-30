@@ -12,6 +12,10 @@ const read = (file: string): string =>
 const entry = BUILTIN_CATALOGUE.find(e => e.id === 'crm')!;
 
 describe('the CRM in the catalogue', () => {
+  it('sends nothing, so saving a contact\'s address needs no approval', () => {
+    expect(entry.sendsMessages).toBe(false);
+  });
+
   it('keeps each project\'s data in that project\'s folder', () => {
     const resolved = resolveConfig(entry.config, '/data/projects/paige');
     expect(resolved.transport === 'stdio' && resolved.env?.CRM_DB_PATH).toBe('/data/projects/paige/crm.db');

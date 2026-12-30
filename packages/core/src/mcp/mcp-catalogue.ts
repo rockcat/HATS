@@ -51,6 +51,12 @@ export interface MCPCatalogueEntry {
    *  Use when the server's advertised schema doesn't match its internal validator. */
   toolArgMappings?: Record<string, Record<string, string>>;
   /**
+   * False for a server that cannot contact anyone, such as the CRM, which
+   * only keeps addresses. Its calls are not held to the email allowlist.
+   * Absent means it might send, so they are.
+   */
+  sendsMessages?: boolean;
+  /**
    * What this server offered the last time the runner connected to it.
    *
    * Only the runner can know — it is the only process that starts MCP
