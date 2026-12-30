@@ -77,7 +77,7 @@ RUN --mount=type=cache,target=/root/go/pkg/mod CGO_ENABLED=0 go build -trimpath 
 # runner starts one per project over stdio, with the project's own crm.db,
 # and its web server (src/server.ts) when someone opens /crm/.
 FROM node:24-slim AS agent-crm
-ARG CRM_COMMIT=540d01f5c3f30e9b8d16851950952c9b74b95309
+ARG CRM_COMMIT=ab59d931e65ade28aed28b8a84d0605719df7503
 WORKDIR /opt/agent-crm
 ADD https://github.com/rockcat/agent-crm.git#${CRM_COMMIT} ./
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --no-audit --no-fund
