@@ -258,6 +258,15 @@ export const BUILTIN_CATALOGUE: MCPCatalogueEntry[] = [
     url: 'https://www.npmjs.com/package/@codefuturist/email-mcp',
     // The package advertises "id" in its schema but validates against "emailId" internally.
     toolArgMappings: { 'get_email': { 'id': 'emailId' } },
+    // It labels none of its tools. These only read, so they may look mail up
+    // by any address; sending, replying, forwarding and drafts stay checked.
+    readOnlyTools: [
+      'find_email_folder', 'get_email', 'get_emails', 'get_email_stats', 'get_email_status',
+      'get_thread', 'list_emails', 'search_emails', 'list_mailboxes', 'list_labels',
+      'list_accounts', 'list_templates', 'list_presets', 'list_scheduled', 'list_calendars',
+      'list_events', 'list_reminders', 'extract_contacts', 'extract_calendar',
+      'analyze_email_for_scheduling', 'get_verification_code',
+    ],
   },
   {
     id: 'email-pop3',

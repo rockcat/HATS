@@ -7,6 +7,7 @@
 // Only calls that could reach someone are checked. A tool its server labels
 // read-only (the MCP readOnlyHint), or any tool of a server whose catalogue
 // entry says it sends nothing (the CRM, which only keeps addresses), is not.
+// A server that labels nothing can have its read tools listed in its entry.
 // Anything unlabelled is checked, so a new server is covered until it says
 // otherwise.
 
@@ -14,7 +15,7 @@ const EMAIL_STANDALONE_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/
 
 /** What is known about the tool being called. */
 export interface EmailCheckFacts {
-  /** Its server labels it as only reading. */
+  /** Its server labels it as only reading, or its catalogue entry lists it so. */
   readOnly: boolean;
   /** Its server's catalogue entry: false when the server cannot contact anyone. */
   sendsMessages?: boolean;
@@ -41,6 +42,12 @@ export function extractEmailsFromArgs(args: Record<string, unknown>): string[] {
   };
   scan(args);
   return [...emails];
+}
+
+/** Whether the server's catalogue entry lists the tool (mcp__<server>__<tool>) as only reading. */
+export function listedReadOnly(entry: { id: string; readOnlyTools?: string[] } | undefined, toolName: string): boolean {
+  const prefix = entry ? `mcp__${entry.id}__` : '';
+  return !!entry?.readOnlyTools && toolName.startsWith(prefix) && entry.readOnlyTools.includes(toolName.slice(prefix.length));
 }
 
 /** Whether the call's addresses must be on the allowlist. */

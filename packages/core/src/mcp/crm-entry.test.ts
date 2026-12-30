@@ -11,6 +11,16 @@ const read = (file: string): string =>
 
 const entry = BUILTIN_CATALOGUE.find(e => e.id === 'crm')!;
 
+describe('email-imap in the catalogue', () => {
+  const imap = BUILTIN_CATALOGUE.find(e => e.id === 'email-imap')!;
+  it('lists its read tools, and none that send', () => {
+    expect(imap.readOnlyTools).toEqual(expect.arrayContaining(['list_emails', 'get_email', 'search_emails']));
+    for (const send of ['send_email', 'reply_email', 'forward_email', 'save_draft', 'send_draft', 'schedule_email', 'bulk_action']) {
+      expect(imap.readOnlyTools).not.toContain(send);
+    }
+  });
+});
+
 describe('the CRM in the catalogue', () => {
   it('sends nothing, so saving a contact\'s address needs no approval', () => {
     expect(entry.sendsMessages).toBe(false);

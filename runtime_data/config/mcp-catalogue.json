@@ -399,7 +399,30 @@
       "get_email": {
         "id": "emailId"
       }
-    }
+    },
+    "readOnlyTools": [
+      "find_email_folder",
+      "get_email",
+      "get_emails",
+      "get_email_stats",
+      "get_email_status",
+      "get_thread",
+      "list_emails",
+      "search_emails",
+      "list_mailboxes",
+      "list_labels",
+      "list_accounts",
+      "list_templates",
+      "list_presets",
+      "list_scheduled",
+      "list_calendars",
+      "list_events",
+      "list_reminders",
+      "extract_contacts",
+      "extract_calendar",
+      "analyze_email_for_scheduling",
+      "get_verification_code"
+    ]
   },
   {
     "id": "email-pop3",

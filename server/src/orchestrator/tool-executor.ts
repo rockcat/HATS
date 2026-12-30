@@ -14,7 +14,7 @@ import { buildMessage } from './orchestrator-utils.js';
 import { requestFiles } from './request-files.js';
 import { EmailAllowlistStore } from '../api/email-allowlist-store.js';
 import { describeApprovedEmails } from './email-lookup.js';
-import { blockedEmails } from './email-check.js';
+import { blockedEmails, listedReadOnly } from './email-check.js';
 import { getCatalogue } from '../../../packages/core/src/mcp/catalogue-store.js';
 import { repeatFromRequest, type Repeat } from '../api/agenda-store.js';
 import { missingToolMessage } from '../teams/tool-needs.js';
@@ -207,9 +207,10 @@ export function buildToolExecutor(ctx: ToolCallContext, mcp: MCPRegistry) {
           // Held to the allowlist unless the tool only reads, or its server sends nothing.
           const registry = personalMcp?.isMCPTool(call.name) ? personalMcp : mcp;
           const server   = registry.serverOf(call.name);
+          const entry    = server ? getCatalogue().find(e => e.id === server) : undefined;
           const facts    = {
-            readOnly:      registry.isReadOnlyTool(call.name),
-            sendsMessages: server ? getCatalogue().find(e => e.id === server)?.sendsMessages : undefined,
+            readOnly:      registry.isReadOnlyTool(call.name) || listedReadOnly(entry, call.name),
+            sendsMessages: entry?.sendsMessages,
           };
           const blocked = blockedEmails(call.arguments ?? {}, facts, e => allowlist.isApproved(e));
           if (blocked.length > 0) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockedEmails, extractEmailsFromArgs, needsEmailCheck } from './email-check.js';
+import { blockedEmails, extractEmailsFromArgs, listedReadOnly, needsEmailCheck } from './email-check.js';
 
 const approved = new Set(['ann@example.test']);
 const isApproved = (e: string) => approved.has(e);
@@ -22,6 +22,19 @@ describe('needsEmailCheck', () => {
   it('skips a tool labelled read-only, and a server that sends nothing', () => {
     expect(needsEmailCheck({ readOnly: true })).toBe(false);
     expect(needsEmailCheck({ readOnly: false, sendsMessages: false })).toBe(false);
+  });
+});
+
+describe('listedReadOnly', () => {
+  const imap = { id: 'email-imap', readOnlyTools: ['search_emails', 'get_email'] };
+  it('is true for a read tool the entry lists', () => {
+    expect(listedReadOnly(imap, 'mcp__email-imap__search_emails')).toBe(true);
+  });
+  it('is false for anything else', () => {
+    expect(listedReadOnly(imap, 'mcp__email-imap__send_email')).toBe(false);
+    expect(listedReadOnly(imap, 'mcp__other__search_emails')).toBe(false);
+    expect(listedReadOnly({ id: 'email-imap' }, 'mcp__email-imap__search_emails')).toBe(false);
+    expect(listedReadOnly(undefined, 'mcp__email-imap__search_emails')).toBe(false);
   });
 });
 

@@ -57,6 +57,12 @@ export interface MCPCatalogueEntry {
    */
   sendsMessages?: boolean;
   /**
+   * Tools of this server that only read, for a server that does not label
+   * them itself (the MCP readOnlyHint). Bare names. Their calls are not held
+   * to the email allowlist, so they can look mail up by any address.
+   */
+  readOnlyTools?: string[];
+  /**
    * What this server offered the last time the runner connected to it.
    *
    * Only the runner can know — it is the only process that starts MCP
