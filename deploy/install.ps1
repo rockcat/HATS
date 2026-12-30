@@ -35,6 +35,15 @@ $Repo = 'rockcat/HATS'
 function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
 function Fail($text) { Write-Host $text -ForegroundColor Red; exit 1 }
 
+# Runs docker, and is true when it succeeds. Docker writes warnings and progress
+# to stderr, which Windows PowerShell can turn into errors that the 'Stop' below
+# would end the script on, so only its exit code counts.
+function Invoke-Docker([switch]$Quiet) {
+  $ErrorActionPreference = 'Continue'
+  if ($Quiet) { & docker @args *> $null } else { & docker @args | Out-Host }
+  return $LASTEXITCODE -eq 0
+}
+
 # ── This script, kept up to date ─────────────────────────────────────────────
 # A copy saved earlier fetches the current one, saves it over itself and runs
 # it instead, so its steps match the compose file it is about to download.
@@ -61,10 +70,8 @@ Step 'Checking Docker'
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
   Fail 'Docker is not installed. Install Docker Desktop first: https://www.docker.com/products/docker-desktop/'
 }
-docker info *> $null
-if ($LASTEXITCODE -ne 0) { Fail 'Docker is installed but not running. Start Docker Desktop and run this again.' }
-docker compose version *> $null
-if ($LASTEXITCODE -ne 0) { Fail 'This Docker has no "docker compose". Update Docker Desktop.' }
+if (-not (Invoke-Docker -Quiet info)) { Fail 'Docker is installed but not running. Start Docker Desktop and run this again.' }
+if (-not (Invoke-Docker -Quiet compose version)) { Fail 'This Docker has no "docker compose". Update Docker Desktop.' }
 
 # ── Files ────────────────────────────────────────────────────────────────────
 Step "Installing into $Dir"
@@ -150,8 +157,7 @@ foreach ($voice in $Voices) {
 
 # ── Images ───────────────────────────────────────────────────────────────────
 Step 'Pulling images'
-docker compose -f $compose pull
-if ($LASTEXITCODE -ne 0) { Fail 'Could not pull the images.' }
+if (-not (Invoke-Docker compose -f $compose pull)) { Fail 'Could not pull the images.' }
 
 function Show-Password {
   if (-not $adminPassword) { return }
@@ -170,8 +176,7 @@ if ($NoStart) { Show-Password; Write-Host "`nInstalled. Start it with: docker co
 Step 'Starting'
 # --remove-orphans retires what an older installation ran and this one does
 # not, such as its single runner.
-docker compose -f $compose up -d --remove-orphans
-if ($LASTEXITCODE -ne 0) { Fail 'Could not start the containers.' }
+if (-not (Invoke-Docker compose -f $compose up -d --remove-orphans)) { Fail 'Could not start the containers.' }
 
 Write-Host 'Waiting for the launcher...'
 $up = $false
