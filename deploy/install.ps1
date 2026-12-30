@@ -35,6 +35,27 @@ $Repo = 'rockcat/HATS'
 function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
 function Fail($text) { Write-Host $text -ForegroundColor Red; exit 1 }
 
+# ── This script, kept up to date ─────────────────────────────────────────────
+# A copy saved earlier fetches the current one, saves it over itself and runs
+# it instead, so its steps match the compose file it is about to download.
+$current = $null
+if (-not $env:HATS_SELF_UPDATED -and $PSCommandPath) {
+  $latest = Join-Path ([IO.Path]::GetTempPath()) "hats-install-$PID.ps1"
+  try {
+    Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$Repo/$Ref/deploy/install.ps1" -OutFile $latest -UseBasicParsing
+    if ((Get-FileHash $latest).Hash -ne (Get-FileHash $PSCommandPath).Hash) { $current = $latest }
+  } catch {
+    Write-Host 'install.ps1: could not check for a newer version, so carrying on with this one'
+  }
+}
+if ($current) {
+  try { Copy-Item $current $PSCommandPath -Force; Write-Host 'install.ps1: updated to the current version' }
+  catch { Write-Host 'install.ps1: running the current version (could not save it over this copy)' }
+  $env:HATS_SELF_UPDATED = '1'
+  & $current @PSBoundParameters
+  exit $LASTEXITCODE
+}
+
 # ── Docker ───────────────────────────────────────────────────────────────────
 Step 'Checking Docker'
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {

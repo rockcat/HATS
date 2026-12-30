@@ -38,6 +38,25 @@ random_password() {
 }
 fail() { printf '%s\n' "$1" >&2; exit 1; }
 
+# ── This script, kept up to date ─────────────────────────────────────────────
+# A copy saved earlier fetches the current one, saves it over itself and runs
+# it instead, so its steps match the compose file it is about to download.
+# Run as "curl ... | bash", it is already the current one.
+SELF="${BASH_SOURCE[0]:-}"
+if [ -z "${HATS_SELF_UPDATED:-}" ] && [ -f "$SELF" ] && command -v curl >/dev/null; then
+  LATEST=$(mktemp)
+  if curl -fsSL "https://raw.githubusercontent.com/$REPO/$REF/deploy/install.sh" -o "$LATEST" 2>/dev/null; then
+    if ! cmp -s "$SELF" "$LATEST"; then
+      if cp "$LATEST" "$SELF" 2>/dev/null; then echo 'install.sh: updated to the current version'
+      else echo 'install.sh: running the current version (could not save it over this copy)'; fi
+      HATS_SELF_UPDATED=1 exec bash "$LATEST" "$@"
+    fi
+  else
+    echo 'install.sh: could not check for a newer version, so carrying on with this one'
+  fi
+  rm -f "$LATEST"
+fi
+
 # ── Docker ───────────────────────────────────────────────────────────────────
 step 'Checking Docker'
 command -v docker >/dev/null || fail 'Docker is not installed: https://docs.docker.com/engine/install/'

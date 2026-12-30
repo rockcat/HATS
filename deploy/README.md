@@ -65,7 +65,7 @@ Or from a terminal:
 
 ## Updating
 
-Run the installer again. It fetches the current compose file and images and restarts the containers, and the launcher moves every running project's runner onto the new image. Your `.env` and `data/` are left alone.
+Run the installer again, even a copy you downloaded long ago: it first fetches the current installer, saves it over the old one and runs that. It then fetches the current compose file and images and restarts the containers, and the launcher moves every running project's runner onto the new image. Your `.env` and `data/` are left alone.
 
 Installations from before the launcher ran one runner on port 3001. Updating retires it, and the launcher starts the project it had open on a runner of its own, with copies of its settings, Google sign-ins, passwords and schedules. Other projects get the same copies the first time they are started.
 
