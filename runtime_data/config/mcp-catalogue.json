@@ -881,7 +881,7 @@
         "CRM_DB_PATH": "{PROJECT_DIR}/crm.db"
       }
     },
-    "notes": "Each project keeps its own contacts and deals, in crm.db in the project folder, and agents can change them. It comes with the runner's Docker image. Running the runner from source, clone the agent-crm repository, run npm ci in it, and set CRM_SERVER to the full path of its src/stdio.ts.",
+    "notes": "Each project keeps its own contacts and deals, in crm.db in the project folder, and agents can change them. People can see and edit them too: open CRM in the dashboard menu. It comes with the runner's Docker image. Running the runner from source, clone the agent-crm repository, run npm ci in it, and set CRM_SERVER to the full path of its src/stdio.ts.",
     "url": "https://github.com/rockcat/agent-crm"
   },
   {

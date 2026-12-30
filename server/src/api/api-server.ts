@@ -25,6 +25,8 @@ import { checkEscalation } from './similar-request.js';
 import { EmailAllowlistStore } from './email-allowlist-store.js';
 import { EmailAllowlistRouter } from './email-allowlist-router.js';
 import { MCPCatalogueRouter } from './mcp-catalogue-router.js';
+import { handleCrmRoute } from './crm-route.js';
+import { CrmWeb, crmWebLaunch, type CrmWebLaunch } from '../crm/crm-web.js';
 import { handleOrchestratorEvent, bufferAgentFeedEvent } from './event-handler.js';
 import { executeProjectSwitch } from './project-switcher.js';
 import { rememberStartupProject } from '../project/startup-project.js';
@@ -200,6 +202,7 @@ export class APIServer {
   private projectName: string;
   private projectSource: 'project-server' | 'local';
   private googleRefreshTimer: ReturnType<typeof setInterval> | null = null;
+  private crmWeb = new CrmWeb();
 
   /** The project open now, which a runner that is not locked can change. */
   get currentProjectId(): string { return this.projectId; }
@@ -566,6 +569,8 @@ export class APIServer {
   }
 
   stop(): void {
+    // Before the stdio CRM closes, so on Windows it is the one that writes back the WAL.
+    this.crmWeb.stop();
     this.unsubscribeEvents?.();
     if (this.meetingScheduler)    { clearInterval(this.meetingScheduler);    this.meetingScheduler    = null; }
     if (this.nudgeScheduler)      { clearInterval(this.nudgeScheduler);      this.nudgeScheduler      = null; }
@@ -729,6 +734,13 @@ export class APIServer {
       return;
     }
 
+    if (await handleCrmRoute(pathname, url.search, req, res, {
+      signedIn: async (r) => !!(await this.authenticator.authenticate(r)),
+      launch: () => this.crmLaunch(),
+      url: (l) => this.crmWeb.url(l),
+      runnerPort: this.port,
+    })) return;
+
     // The Embodiment API is the public contract — matched before any dashboard
     // route so an internal refactor can never shadow it.
     if (await this.embodimentRouter.handleRoutes(pathname, method, req, res)) return;
@@ -847,6 +859,12 @@ export class APIServer {
   private json(res: ServerResponse, status: number, body: unknown): void {
     res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(body));
+  }
+
+  /** This project's CRM web server, while its CRM is on. */
+  private crmLaunch(): CrmWebLaunch | null {
+    const entry = this.orchestrator.hasMCPServer('crm') ? getCatalogue().find(e => e.id === 'crm') : undefined;
+    return entry ? crmWebLaunch(this.resolveMCPConfig('crm', entry), process.env) : null;
   }
 
   private resolveMCPConfig(id: string, entry: MCPCatalogueEntry) {
