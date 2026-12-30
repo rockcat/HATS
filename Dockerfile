@@ -74,15 +74,13 @@ RUN --mount=type=cache,target=/root/go/pkg/mod CGO_ENABLED=0 go build -trimpath 
 # ─── The CRM ────────────────────────────────────────────────────────────────
 #
 # Its own repository, at a fixed commit: change CRM_COMMIT to update it. The
-# runner starts one per project over stdio, with the project's own crm.db.
+# runner starts one per project over stdio, with the project's own crm.db,
+# and its web server (src/server.ts) when someone opens /crm/.
 FROM node:24-slim AS agent-crm
-ARG CRM_COMMIT=f5cecc224d2bd0dd9b9204cb6787acb16f90f0a8
+ARG CRM_COMMIT=bbb0267b92953cdc34a426d2a159deb8b5706ea0
 WORKDIR /opt/agent-crm
 ADD https://github.com/rockcat/agent-crm.git#${CRM_COMMIT} ./
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --no-audit --no-fund
-# Node runs the .ts files as they are, so stdio.ts must import mcp.ts, not
-# the mcp.js only a compiler would make. Harmless once fixed upstream.
-RUN sed -i 's#"./mcp.js"#"./mcp.ts"#' src/stdio.ts && grep -q '"./mcp.ts"' src/stdio.ts
 
 
 # ─── Stage 3: runner ─────────────────────────────────────────────────────────
